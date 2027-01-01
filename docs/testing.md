@@ -27,9 +27,9 @@ The game functions are faked, so these cannot show how the popup looks or how th
 - [x] Nothing shows in combat; no Lua errors
 
 ## In game: weights (not yet run)
-- [ ] `/btprobe` on the hunter and the druid records the spec
+- [x] Spec check run: no usable spec reported, detection dropped
 - [ ] `/bagtriage weights` opens the window, and so does Options > AddOns > BagTriage
 - [ ] A changed weight survives `/reload` and changes what is offered
 - [ ] Reset to default works
 - [ ] A real Pawn string imports, with sensible names left out
-- [ ] Preview for another druid role lists sensible items
+- [ ] Clicking a spec highlights it; Preview other specs lists sensible items
