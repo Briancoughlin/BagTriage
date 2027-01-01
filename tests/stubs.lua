@@ -4,7 +4,7 @@ Game = {}
 function Reset()
   Game.bags, Game.deleted = {}, {}
   Game.worn, Game.level, Game.class, Game.unusable, Game.tooltips = {}, 30, "HUNTER", {}, {}
-  BagTriageCharDB = nil
+  Game.enchanter, BagTriageCharDB = false, nil
   Game.combat, Game.cursor, Game.pickupGives, Game.now = false, nil, nil, Game.now and Game.now + 100 or 100
 end
 
@@ -156,3 +156,5 @@ end
 UIParent = widget()
 SlashCmdList = {}
 function GetTime() return Game.now end
+function IsPlayerSpell(id) return id == 13262 and Game.enchanter end
+C_Spell = { GetSpellName = function() return "Disenchant" end }

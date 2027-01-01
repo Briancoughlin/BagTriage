@@ -86,3 +86,11 @@ function NS.NextUpgrade()
     if later then i = i + 1 else table.remove(queue, i) end
   end
 end
+
+-- The player wants this one: never offer to disenchant it again.
+function NS.Keep(link)
+  BagTriageCharDB = BagTriageCharDB or {}
+  BagTriageCharDB.keep = BagTriageCharDB.keep or {}
+  BagTriageCharDB.keep[NS.Key(link)] = true
+  NS.Drop(link)
+end

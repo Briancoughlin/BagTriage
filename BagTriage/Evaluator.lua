@@ -177,3 +177,71 @@ function NS.Preview(role)
   end
   return list
 end
+
+NS.DISENCHANT_SPELL = 13262
+local RARITY_DEFAULT = { [2] = true, [3] = false, [4] = false } -- green, blue, purple
+local ARMOR_CLASS = 4
+local DUAL_WIELD = { WARRIOR = true, ROGUE = true, HUNTER = true, SHAMAN = true }
+-- Slots that can fairly be compared with each other.
+local KIND = {
+  INVTYPE_ROBE = "INVTYPE_CHEST", INVTYPE_RANGEDRIGHT = "INVTYPE_RANGED", INVTYPE_THROWN = "INVTYPE_RANGED",
+  INVTYPE_WEAPONMAINHAND = "INVTYPE_WEAPON", INVTYPE_WEAPONOFFHAND = "INVTYPE_WEAPON",
+}
+
+function NS.IsEnchanter()
+  return IsPlayerSpell(NS.DISENCHANT_SPELL) and true or false
+end
+
+function NS.Rarities()
+  return BagTriageCharDB and BagTriageCharDB.disenchant or RARITY_DEFAULT
+end
+
+local function dps(link)
+  return (C_Item.GetItemStats(link) or {})[NS.DPS_KEY] or 0
+end
+
+-- True only if what is worn is at least as good for every spec of the class.
+local function clearlyWorse(link, equipLoc)
+  local _, class = UnitClass("player")
+  local kind = KIND[equipLoc] or equipLoc
+  local slots = SLOTS[equipLoc]
+  if kind == "INVTYPE_WEAPON" and not DUAL_WIELD[class] then slots = { 16 } end
+
+  for _, invSlot in ipairs(slots) do
+    local worn = GetInventoryItemLink("player", invSlot)
+    if not worn then return false end
+    local wornLoc = select(9, C_Item.GetItemInfo(worn))
+    if not wornLoc or (KIND[wornLoc] or wornLoc) ~= kind then return false end
+    if dps(link) > dps(worn) then return false end
+    for _, role in ipairs(NS.ROLES[class] or NS.ROLES.MAGE) do
+      local ranged = class == "HUNTER"
+      if NS.Score(link, ranged, role) > NS.Score(worn, ranged, role) then return false end
+    end
+  end
+  return true
+end
+
+-- Disenchanting cannot be undone, so anything doubtful is kept.
+function NS.GetDisenchantable(b, slot)
+  if not NS.IsEnchanter() then return nil end
+  local info = C_Container.GetContainerItemInfo(b, slot)
+  if not info or info.isLocked or not NS.Rarities()[info.quality] then return nil end
+  local link = info.hyperlink
+  if BagTriageCharDB and BagTriageCharDB.keep and BagTriageCharDB.keep[NS.Key(link)] then return nil end
+  local quest = C_Container.GetContainerItemQuestInfo(b, slot)
+  if quest and (quest.isQuestItem or quest.questID) then return nil end
+  if C_Container.GetContainerItemEquipmentSetInfo(b, slot) then return nil end
+
+  local name, _, _, _, minLevel, _, _, _, equipLoc, _, _, class, subclass, bind = C_Item.GetItemInfo(link)
+  if not name then return nil, "wait" end
+  if class ~= WEAPON_CLASS and class ~= ARMOR_CLASS then return nil end
+  if not SLOTS[equipLoc] then return nil end
+  if class == WEAPON_CLASS and (subclass == FISHING_POLE or subclass == TOOL) then return nil end
+  if (minLevel or 0) > UnitLevel("player") then return nil, "level" end
+  local _, unknown = NS.Score(link, false)
+  if unknown or hasUnscoredEffect(link) then return nil end
+  if C_PlayerInfo.CanUseItem(info.itemID) and not clearlyWorse(link, equipLoc) then return nil end
+
+  return { kind = "disenchant", bag = b, slot = slot, itemID = info.itemID, link = link,
+           quality = info.quality, boe = bind == BIND_ON_EQUIP and not info.isBound }
+end
