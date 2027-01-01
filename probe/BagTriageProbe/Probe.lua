@@ -70,7 +70,7 @@ local function bags()
   for _, name in ipairs(BAG_FRAMES) do
     local frame = _G[name]
     if frame then
-      local ok, text = pcall(describe, frame)
+      local _, text = pcall(describe, frame)
       found.frames[name] = tostring(text)
     end
   end

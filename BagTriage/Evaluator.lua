@@ -129,7 +129,7 @@ function NS.GetUpgrade(b, slot, role)
     return score
   end
 
-  local invSlot, wornScore = slots[1], nil
+  local invSlot, wornScore = slots[1]
   if equipLoc == "INVTYPE_2HWEAPON" then
     wornScore = scoreOf(worn[16]) + scoreOf(worn[17])
   else

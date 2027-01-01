@@ -315,11 +315,11 @@ end
 
 -- A page under Options > AddOns, where the game supports it.
 if Settings and Settings.RegisterCanvasLayoutCategory then
-  local page = CreateFrame("Frame")
-  local open = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+  local optionsPage = CreateFrame("Frame")
+  local open = CreateFrame("Button", nil, optionsPage, "UIPanelButtonTemplate")
   open:SetSize(160, 24)
   open:SetPoint("TOPLEFT", 16, -16)
   open:SetText("Open weights")
   open:SetScript("OnClick", NS.OpenWeights)
-  Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutCategory(page, "BagTriage"))
+  Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutCategory(optionsPage, "BagTriage"))
 end
