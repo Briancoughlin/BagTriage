@@ -26,10 +26,10 @@ The game functions are faked, so these cannot show how the popup looks or how th
 - [x] A newly looted upgrade appears by itself
 - [x] Nothing shows in combat; no Lua errors
 
-## In game: weights (not yet run)
+## In game: weights (user reports all working, 2027-01-01)
 - [x] Spec check run: no usable spec reported, detection dropped
-- [ ] `/bagtriage weights` opens the window, and so does Options > AddOns > BagTriage
-- [ ] A changed weight survives `/reload` and changes what is offered
-- [ ] Reset to default works
-- [ ] A real Pawn string imports, with sensible names left out
-- [ ] Clicking a spec highlights it; Preview other specs lists sensible items
+- [x] `/bagtriage weights` opens the window, and so does Options > AddOns > BagTriage
+- [x] A changed weight survives `/reload` and changes what is offered
+- [x] Reset to default works
+- [x] A real Pawn string imports, with sensible names left out
+- [x] Clicking a spec highlights it; Preview other specs lists sensible items
