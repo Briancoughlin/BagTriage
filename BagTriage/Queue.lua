@@ -87,22 +87,31 @@ end
 -- The first queued item worth a card now: an upgrade, else one to disenchant.
 -- Items that never will be either are dropped.
 function NS.NextOffer()
-  local where = {}
-  eachBagItem(function(key, b, slot) where[key] = where[key] or { b, slot } end)
+  local where = {} -- every copy of each item
+  eachBagItem(function(key, b, slot)
+    where[key] = where[key] or {}
+    table.insert(where[key], { b, slot })
+  end)
   local i = 1
   while i <= #queue do
-    local at = where[queue[i]]
-    local offer, later, why
-    if at then
-      offer, later = NS.GetUpgrade(at[1], at[2])
-      if offer then
-        offer.kind = "upgrade"
+    local wait = false
+    for _, at in ipairs(where[queue[i]] or {}) do
+      -- A locked item is mid-cast or being moved: judge it again once it is free.
+      if C_Container.GetContainerItemInfo(at[1], at[2]).isLocked then
+        wait = true
       else
+        local offer, later = NS.GetUpgrade(at[1], at[2])
+        if offer then
+          offer.kind = "upgrade"
+          return offer
+        end
+        local why
         offer, why = NS.GetDisenchantable(at[1], at[2])
+        if offer then return offer end
+        if later or why then wait = true end
       end
     end
-    if offer then return offer end
-    if later or why then i = i + 1 else table.remove(queue, i) end
+    if wait then i = i + 1 else table.remove(queue, i) end
   end
 end
 
