@@ -148,6 +148,9 @@ SlashCmdList.BAGTRIAGE = function(message)
         BagTriageCharDB = BagTriageCharDB or {}
         BagTriageCharDB.role = role
         print("BagTriage: judging gear as " .. role .. ".")
+        NS.QueueAll()
+        NS.ClearDismissal()
+        NS.Refresh()
         return
       end
     end

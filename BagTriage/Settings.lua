@@ -13,6 +13,7 @@ local BANDS = { { "leveling", "1-59" }, { "max", "60" } }
 local window, status, editing, pawnBox, previewText
 local boxes, roleButtons, bandButtons = {}, {}, {}
 local role, band
+local HEIGHT = 330
 
 local function say(text) status:SetText(text) end
 
@@ -23,6 +24,7 @@ local function load()
     boxes[stat[1]]:SetText(tostring(values[stat[3]] or 0))
   end
   previewText:SetText("")
+  window:SetHeight(HEIGHT)
   editing:SetText("Editing " .. role .. ", levels " .. (band == "max" and "60" or "1-59"))
 end
 
@@ -67,8 +69,9 @@ local function preview()
     lines[#lines + 1] = up.link .. "  " .. percent
   end
   if #lines == 0 then lines[1] = "Nothing in your bags beats what you wear as " .. role .. "." end
-  lines[#lines + 1] = "Looks only at gear in your bags, not your bank. Compares stats, not talents."
+  lines[#lines + 1] = "At your level. Looks at your bags, not your bank. Compares stats, not talents."
   previewText:SetText(table.concat(lines, "\n"))
+  window:SetHeight(HEIGHT + 16 * (#lines + 1))
 end
 
 local function button(text, width, x, y, onClick)
@@ -97,7 +100,7 @@ end
 
 local function build()
   window = CreateFrame("Frame", "BagTriageWeightsFrame", UIParent, "BasicFrameTemplateWithInset")
-  window:SetSize(460, 330)
+  window:SetSize(460, HEIGHT)
   window:SetPoint("CENTER")
   window:SetFrameStrata("DIALOG")
   window:SetMovable(true)
@@ -144,8 +147,7 @@ local function build()
   button("Import", 90, 350, -231, import)
 
   status = label("", 12, -264)
-  -- Hangs below the window, so a long list is not cut off.
-  previewText = label("", 12, -334)
+  previewText = label("", 12, -326)
   label("Healer weights: SixtySim (sixtysim.com)", 12, -304)
 end
 

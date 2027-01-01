@@ -151,3 +151,12 @@ test("a popup that reappears starts the click pause again", function()
   NS.Refresh()
   eq(click(), "")
 end)
+
+test("changing role checks the bags again", function()
+  NS.HidePopup()
+  NS.ForgetSnapshot()
+  Game.class = "DRUID"
+  bag(0, { size = 8, gear(1, "INVTYPE_CHEST", { SPELL_POWER = 5 }) })
+  SlashCmdList.BAGTRIAGE("role balance")
+  eq(popup():IsShown(), true)
+end)
