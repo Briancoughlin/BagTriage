@@ -56,8 +56,8 @@ function NS.Role()
 end
 
 -- ranged: count weapon damage from ranged weapons (hunters) instead of melee ones.
-function NS.Score(link, ranged)
-  local weights = NS.WEIGHTS[NS.Role()]
+function NS.Score(link, ranged, role)
+  local weights = NS.Weights(role or NS.Role(), NS.Band())
   local equipLoc = select(9, C_Item.GetItemInfo(link))
   local total, unknown = 0, false
   for key, value in pairs(C_Item.GetItemStats(link) or {}) do

@@ -27,3 +27,27 @@ test("uses the chosen role only if the class allows it", function()
   BagTriageCharDB = { role = "hunter" }
   eq(NS.Role(), "cat")
 end)
+
+local function cloak() return gear(1, "INVTYPE_CLOAK", { STRENGTH = 2, AGILITY = 3, armor = 18 }) end
+local function stamina() return gear(2, "INVTYPE_HEAD", { STAMINA = 10 }) end
+
+test("uses the level 60 set at 60", function()
+  Game.level = 59
+  near(score(stamina(), true), 6.00)
+  Game.level = 60
+  near(score(stamina(), true), 1.00)
+  near(score(cloak(), true), 3.18)
+end)
+
+test("uses saved weights until reset", function()
+  NS.SaveWeights("hunter", "leveling", { ITEM_MOD_AGILITY_SHORT = 2 })
+  near(score(cloak(), true), 6.00)
+  NS.ResetWeights("hunter", "leveling")
+  near(score(cloak(), true), 3.18)
+end)
+
+test("keeps the two level bands apart", function()
+  NS.SaveWeights("hunter", "leveling", { ITEM_MOD_AGILITY_SHORT = 2 })
+  Game.level = 60
+  near(score(cloak(), true), 3.18)
+end)
