@@ -43,14 +43,14 @@ Use a cheap green you do not want. Disenchanting cannot be undone.
 - [x] `/bagtriage weights` shows Green, Blue and Purple; Blue and Purple warn
 - [ ] Inconclusive: `CanUseItem` has still not been seen to return false (0 of 12 on the mage)
 
-## In game: Kept items tab (not yet run)
-- [ ] `/bagtriage weights` has Weights and Kept items tabs, laid out without overlap
-- [ ] Kept items lists what you pressed Keep on, with readable names
-- [ ] Undo on a row removes it and offers that item again
+## In game: Kept items tab (user reports all working, 2027-01-01)
+- [x] `/bagtriage weights` has Weights and Kept items tabs, laid out without overlap
+- [x] Kept items lists what you pressed Keep on, with readable names
+- [x] Undo on a row removes it and offers that item again
 
-## In game: Keep marks and sale warning (not yet run)
+## In game: Keep marks and sale warning (user reports all working, 2027-01-01)
 Use a kept item you would not mind losing: buying back is the only way to undo a sale.
-- [ ] A lock shows on every copy of a kept item in the bags, and goes after Undo
-- [ ] Its tooltip says "BagTriage: Keep"
-- [ ] Selling it shows the warning; Buy back returns it with no "action blocked" message
-- [ ] Selling something else shows nothing
+- [x] A lock shows on every copy of a kept item in the bags, and goes after Undo
+- [x] Its tooltip says "BagTriage: Keep"
+- [x] Selling it shows the warning; Buy back returns it with no "action blocked" message
+- [x] Selling something else shows nothing
