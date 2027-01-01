@@ -1,0 +1,85 @@
+local function find(predicate)
+  for i = #Widgets, 1, -1 do
+    if predicate(Widgets[i]) then return Widgets[i] end
+  end
+end
+local function button(text) return find(function(w) return w.kind == "Button" and w.text == text end) end
+local function box(name) return find(function(w) return w.name == "BagTriageWeight" .. name end) end
+local function pawn() return find(function(w) return w.name == "BagTriagePawnBox" end) end
+local function press(text) button(text).scripts.OnClick() end
+local function said(part)
+  return find(function(w) return w.kind == "FontString" and w.text and w.text:find(part, 1, true) end) ~= nil
+end
+local AGI = "ITEM_MOD_AGILITY_SHORT"
+local function saved() return BagTriageCharDB.weights.hunter.leveling end
+
+local function open() NS.OpenWeights() end
+
+-- First: the window's role buttons are made once, for the character's class.
+test("shows another role's values without changing the character's role", function()
+  Game.class = "DRUID"
+  open()
+  press("balance")
+  eq(box("SP"):GetText(), "1")
+  eq(NS.Role(), "cat")
+end)
+
+test("opens on the current role and band", function()
+  open()
+  eq(box("AGI"):GetText(), "1")
+  eq(box("DPS"):GetText(), "4")
+  eq(box("STR"):GetText(), "0")
+end)
+
+test("saves edited boxes, reading a comma as a decimal point", function()
+  open()
+  box("AGI"):SetText("0,8")
+  box("STR"):SetText("")
+  press("Save")
+  eq(saved()[AGI], 0.8)
+  eq(saved().ITEM_MOD_STRENGTH_SHORT, 0)
+end)
+
+test("refuses bad numbers", function()
+  for _, bad in ipairs({ "abc", "-1" }) do
+    open()
+    box("AGI"):SetText(bad)
+    press("Save")
+    eq(BagTriageCharDB, nil)
+  end
+end)
+
+test("reset shows the defaults again", function()
+  open()
+  box("AGI"):SetText("5")
+  press("Save")
+  press("Reset to default")
+  eq(box("AGI"):GetText(), "1")
+  eq(BagTriageCharDB.weights.hunter.leveling, nil)
+end)
+
+test("imports a Pawn string and names what it left out", function()
+  open()
+  pawn():SetText('( Pawn: v1: "x": Agility=2, HitRating=8 )')
+  press("Import")
+  eq(saved()[AGI], 2)
+  eq(box("AGI"):GetText(), "2")
+  eq(said("HitRating"), true)
+end)
+
+test("offers a newly better item after saving", function()
+  bag(0, { size = 8, gear(1, "INVTYPE_CLOAK", { STRENGTH = 5 }) })
+  Game.worn[15] = gear(2, "INVTYPE_CLOAK", { AGILITY = 1 })
+  NS.ForgetSnapshot()
+  open()
+  box("STR"):SetText("3")
+  press("Save")
+  eq(NS.NextUpgrade().itemID, 1)
+end)
+
+test("opens from the slash command", function()
+  local window = find(function(w) return w.name == "BagTriageWeightsFrame" end)
+  window:Hide()
+  SlashCmdList.BAGTRIAGE("weights")
+  eq(window:IsShown(), true)
+end)

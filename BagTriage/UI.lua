@@ -155,6 +155,10 @@ SlashCmdList.BAGTRIAGE = function(message)
           ". Now: " .. NS.Role() .. ".")
     return
   end
+  if command == "weights" then
+    NS.OpenWeights()
+    return
+  end
   if command == "scan" then NS.QueueAll() end
   -- Closing only lasts until the player asks for the popup again.
   NS.ClearDismissal()

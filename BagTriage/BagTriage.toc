@@ -10,3 +10,4 @@ Pawn.lua
 Queue.lua
 Core.lua
 UI.lua
+Settings.lua

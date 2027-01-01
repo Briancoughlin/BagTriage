@@ -126,10 +126,16 @@ local function widget()
   local w = { scripts = {}, attributes = {}, shown = true }
   function w:SetScript(name, fn) self.scripts[name] = fn end
   function w:SetText(text) self.text = text end
+  function w:GetText() return self.text or "" end
   function w:Show() self.shown = true end
   function w:Hide() self.shown = false end
   function w:IsShown() return self.shown end
-  function w:CreateFontString() return widget() end
+  function w:CreateFontString()
+    local text = widget()
+    text.kind = "FontString"
+    Widgets[#Widgets + 1] = text
+    return text
+  end
   function w:CreateTexture() return widget() end
   function w:SetAttribute(name, value) self.attributes[name] = value end
   function w:GetPoint() return "TOP", nil, "TOP", 10, -20 end
