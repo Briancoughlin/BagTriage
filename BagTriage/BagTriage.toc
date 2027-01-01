@@ -3,6 +3,8 @@
 ## Notes: Offers to delete your cheapest grey item when your bags are nearly full.
 ## Version: 0.1.0
 ## SavedVariables: BagTriageDB
+## SavedVariablesPerCharacter: BagTriageCharDB
+Weights.lua
 Evaluator.lua
 Core.lua
 UI.lua

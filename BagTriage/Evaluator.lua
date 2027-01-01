@@ -42,3 +42,30 @@ function NS.GetWorstDeletableItem()
   end
   return worst
 end
+
+local RANGED = { INVTYPE_RANGED = true, INVTYPE_RANGEDRIGHT = true, INVTYPE_THROWN = true }
+
+function NS.Role()
+  local _, class = UnitClass("player")
+  local allowed = NS.ROLES[class] or NS.ROLES.MAGE
+  local chosen = BagTriageCharDB and BagTriageCharDB.role
+  for _, role in ipairs(allowed) do
+    if role == chosen then return role end
+  end
+  return allowed[1]
+end
+
+-- ranged: count weapon damage from ranged weapons (hunters) instead of melee ones.
+function NS.Score(link, ranged)
+  local weights = NS.WEIGHTS[NS.Role()]
+  local equipLoc = select(9, C_Item.GetItemInfo(link))
+  local total, unknown = 0, false
+  for key, value in pairs(C_Item.GetItemStats(link) or {}) do
+    if not NS.KNOWN[key] then
+      unknown = true
+    elseif key ~= NS.DPS_KEY or (RANGED[equipLoc] or false) == ranged then
+      total = total + value * (weights[key] or 0)
+    end
+  end
+  return total, unknown
+end

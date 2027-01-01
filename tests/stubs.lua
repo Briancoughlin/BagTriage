@@ -3,6 +3,8 @@ Game = {}
 
 function Reset()
   Game.bags, Game.deleted = {}, {}
+  Game.worn, Game.level, Game.class, Game.unusable, Game.tooltips = {}, 30, "HUNTER", {}, {}
+  BagTriageCharDB = nil
   Game.combat, Game.cursor, Game.pickupGives, Game.now = false, nil, nil, Game.now and Game.now + 100 or 100
 end
 
@@ -42,7 +44,8 @@ C_Container = {
     local item = at(b, slot)
     if item then
       return { itemID = item.id, stackCount = item.count, quality = item.quality,
-               hyperlink = "item:" .. item.id, isLocked = item.locked or false }
+               hyperlink = item.link or ("item:" .. item.id), isLocked = item.locked or false,
+               isBound = item.isBound or false }
     end
   end,
   GetContainerItemQuestInfo = function(b, slot)
@@ -59,19 +62,51 @@ C_Container = {
   end,
 }
 
+-- A piece of gear. stats use short names: { AGILITY = 3, armor = 18 }.
+function gear(id, equipLoc, stats, extra)
+  local item = grey(id, 1, 1, { quality = 2, class = 4, equipLoc = equipLoc, stats = stats or {} })
+  for key, value in pairs(extra or {}) do item[key] = value end
+  return item
+end
+
+local function linkOf(item) return item.link or ("item:" .. item.id) end
+
+local function find(link)
+  for _, contents in pairs(Game.bags) do
+    for slot = 1, contents.size do
+      local item = contents[slot]
+      if item and linkOf(item) == link then return item end
+    end
+  end
+  for _, item in pairs(Game.worn) do
+    if linkOf(item) == link then return item end
+  end
+end
+
 C_Item = {
   GetItemInfo = function(link)
-    local id = tonumber(tostring(link):match("%d+"))
-    for _, contents in pairs(Game.bags) do
-      for slot = 1, contents.size do
-        local item = contents[slot]
-        if item and item.id == id then
-          if item.uncached then return nil end
-          return "Item " .. id, "item:" .. id, item.quality, 1, 1, "", "", 20, "", 0,
-                 item.price, item.class, 0, item.bind
-        end
-      end
+    local item = find(link)
+    if not item or item.uncached then return nil end
+    return "Item " .. item.id, link, item.quality, 1, item.minLevel or 0, "", "", 20, item.equipLoc or "", 0,
+           item.price, item.class, item.subclass or 0, item.bind
+  end,
+  GetItemStats = function(link)
+    local item, stats = find(link), {}
+    for name, value in pairs(item and item.stats or {}) do
+      local key = name == "armor" and "RESISTANCE0_NAME" or "ITEM_MOD_" .. name .. "_SHORT"
+      stats[key] = value
     end
+    return stats
+  end,
+}
+
+function GetInventoryItemLink(_, slot) return Game.worn[slot] and linkOf(Game.worn[slot]) end
+function UnitClass() return Game.class, Game.class end
+function UnitLevel() return Game.level end
+C_PlayerInfo = { CanUseItem = function(id) return not Game.unusable[id] end }
+C_TooltipInfo = {
+  GetHyperlink = function(link)
+    return { lines = { { leftText = "Item" }, { leftText = Game.tooltips[link] or "" } } }
   end,
 }
 
@@ -88,13 +123,15 @@ end
 
 -- A widget that remembers its scripts, text and visibility, and accepts any other call.
 local function widget()
-  local w = { scripts = {}, shown = true }
+  local w = { scripts = {}, attributes = {}, shown = true }
   function w:SetScript(name, fn) self.scripts[name] = fn end
   function w:SetText(text) self.text = text end
   function w:Show() self.shown = true end
   function w:Hide() self.shown = false end
   function w:IsShown() return self.shown end
   function w:CreateFontString() return widget() end
+  function w:CreateTexture() return widget() end
+  function w:SetAttribute(name, value) self.attributes[name] = value end
   function w:GetPoint() return "TOP", nil, "TOP", 10, -20 end
   function w:SetPoint(...) self.point = { ... } end
   return setmetatable(w, { __index = function() return function() end end })
