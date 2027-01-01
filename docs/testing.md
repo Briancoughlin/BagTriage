@@ -10,10 +10,10 @@
 
 The game functions are faked, so these cannot show how the popup looks or how the game behaves.
 
-## In game
+## In game (all passed 2027-01-01, on a druid)
 - [x] In-game check (2027-01-01): all functions present, interface 16001
-- [ ] No Lua errors at login
-- [ ] With 1 free slot, the popup names a grey item and its value
-- [ ] Delete removes that item and nothing else, with no "action blocked" message
-- [ ] The popup hides in combat and returns after
-- [ ] It can be dragged, and stays put after `/reload`
+- [x] No Lua errors at login
+- [x] With 1 free slot, the popup names a grey item and its value
+- [x] Delete removes that item and nothing else, with no "action blocked" message
+- [x] The popup hides in combat and returns after
+- [x] It can be dragged, and stays put after `/reload`
