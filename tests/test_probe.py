@@ -87,6 +87,17 @@ class Probe(unittest.TestCase):
         self.assertEqual(self.lua.eval("BagTriageProbeDB.specs.DRUID.info"), "102|Feral")
         self.assertIn("nope", self.lua.eval("BagTriageProbeDB.specs.HUNTER.error"))
 
+    def test_records_whether_the_character_can_disenchant(self):
+        self.lua.execute("""
+            IsPlayerSpell = function(id) return id == 13262 end
+            C_Spell = { GetSpellName = function() return "Disenchant" end }
+            SpellCanTargetItem = function() return false end
+            SlashCmdList.BAGTRIAGEPROBE('')
+        """)
+        self.assertTrue(self.lua.eval("BagTriageProbeDB.enchant.known"))
+        self.assertEqual(self.lua.eval("BagTriageProbeDB.enchant.name"), "Disenchant")
+        self.assertTrue(self.lua.eval("BagTriageProbeDB.enchant.canTargetItem"))
+
     def test_touches_no_items(self):
         self.assertEqual(self.lua.eval("#TOUCHED"), 0)
 

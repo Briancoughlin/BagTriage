@@ -82,6 +82,13 @@ local function run()
   if not specOk then spec.error = tostring(specError) end
   result.specs[result.class] = spec
 
+  pcall(function()
+    result.enchant = {
+      known = IsPlayerSpell(13262), name = C_Spell and C_Spell.GetSpellName(13262),
+      canTargetItem = type(SpellCanTargetItem) == "function",
+    }
+  end)
+
   BagTriageProbeDB = result
   print("BagTriage check: " .. #result.gear .. " pieces of gear recorded, " .. #result.errors .. " errors.")
   print("Now type /reload to save the results.")
