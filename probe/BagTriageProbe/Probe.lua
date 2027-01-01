@@ -36,36 +36,6 @@ local function record(link, result)
   if not ok then result.errors[#result.errors + 1] = tostring(err) end
 end
 
--- Every talent node with its place in the tree and the points in it.
-local function talents()
-  local result = { nodes = {}, currencies = {} }
-  local ok, err = pcall(function()
-    local configID = C_ClassTalents.GetActiveConfigID()
-    result.configID = configID
-    for _, treeID in ipairs(C_Traits.GetConfigInfo(configID).treeIDs) do
-      for _, currency in ipairs(C_Traits.GetTreeCurrencyInfo(configID, treeID, false) or {}) do
-        result.currencies[#result.currencies + 1] = table.concat({ treeID, tostring(currency.traitCurrencyID),
-          tostring(currency.spent), tostring(currency.quantity) }, "|")
-      end
-      for _, nodeID in ipairs(C_Traits.GetTreeNodes(treeID)) do
-        local node = C_Traits.GetNodeInfo(configID, nodeID)
-        local name = "?"
-        local entryID = node.entryIDs and node.entryIDs[1]
-        local entry = entryID and C_Traits.GetEntryInfo(configID, entryID)
-        local definition = entry and entry.definitionID and C_Traits.GetDefinitionInfo(entry.definitionID)
-        if definition then
-          name = definition.overrideName
-            or (definition.spellID and C_Spell and C_Spell.GetSpellName(definition.spellID)) or "?"
-        end
-        result.nodes[#result.nodes + 1] = table.concat({ treeID, nodeID, tostring(node.posX), tostring(node.posY),
-          tostring(node.ranksPurchased), name }, "|")
-      end
-    end
-  end)
-  if not ok then result.error = tostring(err) end
-  return result
-end
-
 local function run()
   local result = { interface = select(4, GetBuildInfo()), functions = {}, gear = {}, errors = {} }
   for _, path in ipairs(FUNCTIONS) do
@@ -110,7 +80,6 @@ local function run()
     end
   end)
   if not specOk then spec.error = tostring(specError) end
-  spec.talents = talents()
   result.specs[result.class] = spec
 
   BagTriageProbeDB = result

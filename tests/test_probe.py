@@ -87,27 +87,6 @@ class Probe(unittest.TestCase):
         self.assertEqual(self.lua.eval("BagTriageProbeDB.specs.DRUID.info"), "102|Feral")
         self.assertIn("nope", self.lua.eval("BagTriageProbeDB.specs.HUNTER.error"))
 
-    def test_records_talent_nodes_and_points(self):
-        self.lua.execute("""
-            C_ClassTalents = { GetActiveConfigID = function() return 9 end }
-            C_Traits = {
-              GetConfigInfo = function() return { treeIDs = { 3 } } end,
-              GetTreeNodes = function() return { 11, 12 } end,
-              GetNodeInfo = function(_, id)
-                return { posX = id * 100, posY = 5, ranksPurchased = id - 11, entryIDs = { id + 20 } }
-              end,
-              GetEntryInfo = function(_, id) return { definitionID = id + 40 } end,
-              GetDefinitionInfo = function(id) return { spellID = id + 80 } end,
-              GetTreeCurrencyInfo = function() return { { traitCurrencyID = 4, spent = 21, quantity = 0 } } end,
-            }
-            C_Spell = { GetSpellName = function(id) return "Spell " .. id end }
-            SlashCmdList.BAGTRIAGEPROBE('')
-        """)
-        talents = "BagTriageProbeDB.specs.DRUID.talents."
-        self.assertEqual(self.lua.eval("#" + talents + "nodes"), 2)
-        self.assertEqual(self.lua.eval(talents + "nodes[2]"), "3|12|1200|5|1|Spell 152")
-        self.assertEqual(self.lua.eval(talents + "currencies[1]"), "3|4|21|0")
-
     def test_touches_no_items(self):
         self.assertEqual(self.lua.eval("#TOUCHED"), 0)
 
