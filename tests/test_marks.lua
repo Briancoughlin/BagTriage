@@ -70,3 +70,19 @@ test("does nothing on a game without bag frames or tooltip hooks", function()
   NS.SetUpMarks()
   NS.MarkBags()
 end)
+
+test("copes with a bag frame that lists a position with no button", function()
+  bag(0, { grey(1) })
+  local only = itemButton(0, 1)
+  local frame = combinedBags({})
+  -- As the game does: the position is given, the button is not.
+  function frame:EnumerateValidItems()
+    local list, i = { false, only }, 0
+    return function()
+      i = i + 1
+      if i <= 2 then return i, list[i] or nil end
+    end
+  end
+  NS.Keep("item:1")
+  eq(marked(only), true)
+end)

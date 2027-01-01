@@ -21,6 +21,7 @@ and asked for what was missing. [How it was built](docs/design.md#how-it-was-bui
 - **Respec preview.** See what in your bags would beat your gear as another spec.
 - **Keep.** Marked items get a padlock in your bags and are listed with an Undo.
 - **Sale warning.** Sell a kept item and you can buy it straight back.
+- **Minimap button.** Click for the window, right-click to check your bags, drag to move.
 - **Careful by design.** Nothing is deleted, disenchanted or equipped without your click.
 
 ## Install
@@ -37,7 +38,7 @@ The popup appears by itself. It stays out of the way in combat.
 | Command | What it does |
 |---|---|
 | `/bagtriage` | Brings back a popup you closed |
-| `/bagtriage scan` | Looks through everything in your bags again |
+| `/bagtriage scan` | Looks through everything in your bags again (also **Scan bags** in the window) |
 | `/bagtriage weights` | Your spec, stat weights, Pawn import and kept items |
 | `/bagtriage role <name>` | Picks your spec without opening the window |
 

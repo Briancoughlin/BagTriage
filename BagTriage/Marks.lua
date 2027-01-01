@@ -31,7 +31,7 @@ function NS.MarkBags()
     local frame = _G[name]
     if frame and frame.EnumerateValidItems then
       for _, button in frame:EnumerateValidItems() do
-        if button.GetBagID then mark(button) end
+        if button and button.GetBagID then mark(button) end
       end
     end
   end

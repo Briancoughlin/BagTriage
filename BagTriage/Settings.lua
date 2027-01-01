@@ -248,6 +248,11 @@ local function build()
   label("BagTriage", 12, -6)
   tabButtons.weights = button("Weights", 100, 12, -30, function() showTab("weights") end)
   tabButtons.kept = button("Kept items", 100, 118, -30, function() showTab("kept") end)
+  button("Scan bags", 100, 348, -30, function()
+    NS.QueueAll()
+    NS.ClearDismissal()
+    NS.Refresh()
+  end)
   weightsPage, keptPage = page("BagTriageWeightsPage"), page("BagTriageKeptPage")
   host = weightsPage
   local _, class = UnitClass("player")
@@ -311,6 +316,10 @@ function NS.OpenWeights()
   showTab("weights")
   say("")
   window:Show()
+end
+
+function NS.ToggleWeights()
+  if window and window:IsShown() then window:Hide() else NS.OpenWeights() end
 end
 
 -- A page under Options > AddOns, where the game supports it.

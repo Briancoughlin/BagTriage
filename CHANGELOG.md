@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-01
+
+### Added
+- Minimap button: click for the window, right-click to check your bags
+- Scan bags button in the window
+
+### Fixed
+- The card stayed open after Keep, because marking the bags stopped on an empty position
+
 ## [0.5.0] - 2027-01-01
 
 ### Added

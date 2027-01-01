@@ -19,6 +19,7 @@ The last line runs the checks before every commit.
       Settings.lua   the weights and kept items window
       Marks.lua      padlock and tooltip line
       Vendor.lua     warns when a kept item is sold
+      Minimap.lua    minimap button
     probe/          a throwaway check of what the game offers; changes nothing
     tests/          tests and fake game APIs
     tools/          safety scan
