@@ -26,19 +26,18 @@ local dismissedAt -- free slots when the player closed the popup
 function NS.Refresh()
   if InCombatLockdown() then return end
   local free = NS.FreeSlots()
-  if free > LOW_SPACE then
-    dismissedAt = nil
-    NS.HidePopup()
-    return
+  if free > LOW_SPACE then dismissedAt = nil end
+  -- Making room comes first: a full bag blocks looting.
+  if free <= LOW_SPACE and not (dismissedAt and free >= dismissedAt) then
+    local item = NS.GetWorstDeletableItem()
+    if item then
+      dismissedAt = nil
+      NS.ShowMakeRoom(item, free)
+      return
+    end
   end
-  if dismissedAt and free >= dismissedAt then return end
-  local item = NS.GetWorstDeletableItem()
-  if not item then
-    NS.HidePopup()
-    return
-  end
-  dismissedAt = nil
-  NS.ShowMakeRoom(item, free)
+  local upgrade = NS.NextUpgrade()
+  if upgrade then NS.ShowUpgrade(upgrade) else NS.HidePopup() end
 end
 
 function NS.Dismiss()
@@ -53,14 +52,21 @@ end
 function NS.OnEvent(event)
   if event == "PLAYER_REGEN_DISABLED" then
     NS.HidePopup()
-  else
-    NS.Refresh()
+    return
   end
+  if event == "PLAYER_ENTERING_WORLD" then
+    -- Only at login: what the character already owns is not "new".
+    if not NS.HasSnapshot() then NS.Snapshot() end
+  elseif event == "BAG_UPDATE_DELAYED" then
+    NS.Scan()
+  end
+  NS.Refresh()
 end
 
 local events = CreateFrame("Frame")
-for _, event in ipairs({ "BAG_UPDATE_DELAYED", "LOOT_CLOSED", "PLAYER_REGEN_DISABLED",
-                         "PLAYER_REGEN_ENABLED", "GET_ITEM_INFO_RECEIVED" }) do
+for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "BAG_UPDATE_DELAYED", "LOOT_CLOSED", "PLAYER_REGEN_DISABLED",
+                         "PLAYER_REGEN_ENABLED", "GET_ITEM_INFO_RECEIVED", "PLAYER_EQUIPMENT_CHANGED",
+                         "PLAYER_LEVEL_UP" }) do
   events:RegisterEvent(event)
 end
 events:SetScript("OnEvent", function(_, event) NS.OnEvent(event) end)

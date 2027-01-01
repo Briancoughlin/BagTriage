@@ -6,5 +6,6 @@
 ## SavedVariablesPerCharacter: BagTriageCharDB
 Weights.lua
 Evaluator.lua
+Queue.lua
 Core.lua
 UI.lua
