@@ -34,11 +34,11 @@ The game functions are faked, so these cannot show how the popup looks or how th
 - [x] A real Pawn string imports, with sensible names left out
 - [x] Clicking a spec highlights it; Preview other specs lists sensible items
 
-## In game: Disenchant (not yet run)
+## In game: Disenchant (user reports all passed, 2027-01-01, level 11 mage)
 Use a cheap green you do not want. Disenchanting cannot be undone.
-- [ ] `/btprobe` on the enchanter reports that it knows Disenchant
-- [ ] Clicking Disenchant while walking: nothing is equipped, used or lost
-- [ ] Standing still, it disenchants the shown item
-- [ ] With full bags, the materials can still be looted
-- [ ] `/bagtriage weights` shows Green, Blue and Purple; Blue and Purple warn
-- [ ] Gear the character cannot wear is judged correctly (never seen in game so far)
+- [x] `/btprobe` on the enchanter reports that it knows Disenchant
+- [x] Clicking Disenchant while walking: nothing is equipped, used or lost
+- [x] Standing still, it disenchants the shown item
+- [x] With full bags, the materials can still be looted
+- [x] `/bagtriage weights` shows Green, Blue and Purple; Blue and Purple warn
+- [ ] Inconclusive: `CanUseItem` has still not been seen to return false (0 of 12 on the mage)
