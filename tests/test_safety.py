@@ -34,6 +34,11 @@ class SafetyScan(unittest.TestCase):
     def test_catches_a_delete_outside_core(self):
         self.assertTrue(problems({"A.toc": TOC, "Core.lua": "", "A.lua": ONE}))
 
+    def test_allows_only_equipping_macros(self):
+        self.assertEqual(problems({"A.toc": TOC, "Core.lua": "", "A.lua": 't = "/equipslot " .. s\n'}), [])
+        for line in ('t = "/cast Fireball"', "t = '/use 0 1'", 't = "/sell "'):
+            self.assertTrue(problems({"A.toc": TOC, "Core.lua": "", "A.lua": line + "\n"}), line)
+
     def test_catches_risky_calls(self):
         for line in ("RunScript(text)", "SendChatMessage('hi')", "AcceptTrade()", "_G['a'..b]()"):
             self.assertTrue(problems({"A.toc": TOC, "Core.lua": "", "A.lua": line + "\n"}), line)

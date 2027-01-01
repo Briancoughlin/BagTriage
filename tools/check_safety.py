@@ -45,6 +45,10 @@ def scan(folder):
                 for reason, pattern in FORBIDDEN.items():
                     if re.search(pattern, code):
                         problems.append(f"{name}:{number}: {reason}")
+                # The only macro text allowed equips an item; other "/" strings are our own command.
+                for text in re.findall(r"""["'](/[A-Za-z]+ ?)""", code):
+                    if text not in ("/equipslot ", "/bagtriage", "/bagtriage "):
+                        problems.append(f"{name}:{number}: macro text may only equip")
                 found = len(re.findall(r"\bDeleteCursorItem\b", code))
                 if found:
                     deletes += found

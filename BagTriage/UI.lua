@@ -1,8 +1,10 @@
--- The "Make room" popup.
+-- The popup: "Make room" or "Upgrade".
 local _, NS = ...
 
 local CLICK_PAUSE = 0.5 -- seconds, so a double click cannot delete an item the player has not seen
-local frame, itemText, valueText, current, readyAt
+local frame, titleText, itemText, valueText, noteText, deleteButton, equipButton
+local border = {}
+local mode, current, shownKey, readyAt
 
 function NS.FormatMoney(copper)
   local parts = {}
@@ -13,12 +15,13 @@ function NS.FormatMoney(copper)
   return table.concat(parts, " ")
 end
 
-local function button(text, x, onClick)
-  local b = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+local function button(text, x, onClick, name, template)
+  local b = CreateFrame("Button", name, frame, template or "UIPanelButtonTemplate")
   b:SetSize(100, 22)
   b:SetPoint("BOTTOM", x, 12)
   b:SetText(text)
-  b:SetScript("OnClick", onClick)
+  if onClick then b:SetScript("OnClick", onClick) end
+  return b
 end
 
 local function line(y)
@@ -29,7 +32,7 @@ end
 
 local function build()
   frame = CreateFrame("Frame", "BagTriageFrame", UIParent, "InsetFrameTemplate")
-  frame:SetSize(260, 110)
+  frame:SetSize(260, 130)
   frame:SetFrameStrata("DIALOG")
   frame:SetClampedToScreen(true)
   frame:SetMovable(true)
@@ -50,33 +53,109 @@ local function build()
     frame:SetPoint("TOP", UIParent, "TOP", 0, -140)
   end
 
-  line(-12):SetText("Make room")
+  titleText = line(-12)
   itemText = line(-36)
   valueText = line(-56)
-  button("Delete", -55, function()
-    if not current or GetTime() < readyAt then return end
+  noteText = line(-76)
+
+  deleteButton = button("Delete", -55, function()
+    if mode ~= "room" or not current or GetTime() < readyAt then return end
     if not NS.DeleteItem(current) then NS.Refresh() end
   end)
-  button("Close", 55, function() NS.Dismiss() end)
+
+  -- Equipping needs a secure button; the macro is filled in only at the moment of the click.
+  equipButton = button("Equip", -55, nil, "BagTriageEquip", "SecureActionButtonTemplate, UIPanelButtonTemplate")
+  equipButton:RegisterForClicks("AnyUp")
+  equipButton:SetAttribute("useOnKeyDown", false)
+  equipButton:SetAttribute("type", "macro")
+  equipButton:SetScript("PreClick", function(self)
+    if InCombatLockdown() then return end
+    local text = ""
+    if mode == "upgrade" and current and GetTime() >= readyAt then
+      local info = C_Container.GetContainerItemInfo(current.bag, current.slot)
+      if info and info.hyperlink == current.link then
+        text = "/equipslot " .. current.invSlot .. " " .. current.bag .. " " .. current.slot
+      end
+    end
+    self:SetAttribute("macrotext", text)
+  end)
+
+  button("Close", 55, function()
+    if mode == "upgrade" then
+      NS.Drop(current.link)
+      NS.Refresh()
+    else
+      NS.Dismiss()
+    end
+  end)
+
+  -- A yellow edge for items that bind when equipped.
+  for i, edge in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" },
+                          { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+    local texture = frame:CreateTexture(nil, "OVERLAY")
+    texture:SetColorTexture(1, 0.82, 0, 1)
+    texture:SetPoint(edge[1])
+    texture:SetPoint(edge[2])
+    if i <= 2 then texture:SetHeight(2) else texture:SetWidth(2) end
+    border[i] = texture
+  end
 end
 
-function NS.ShowMakeRoom(item)
+local function show(newMode, title, item, value, note, warn)
   if not frame then build() end
-  if not current or current.bag ~= item.bag or current.slot ~= item.slot or current.link ~= item.link then
-    readyAt = GetTime() + CLICK_PAUSE
+  -- A new item must be on screen for a moment before a click counts.
+  local key = newMode .. item.bag .. ":" .. item.slot .. ":" .. item.link
+  if key ~= shownKey then
+    shownKey, readyAt = key, GetTime() + CLICK_PAUSE
   end
-  current = item
-  itemText:SetText(item.link .. " x" .. item.count)
-  valueText:SetText("Vendor value: " .. NS.FormatMoney(item.value))
+  mode, current = newMode, item
+  titleText:SetText(title)
+  itemText:SetText(item.link .. (item.count and " x" .. item.count or ""))
+  valueText:SetText(value)
+  noteText:SetText(note)
+  if mode == "room" then deleteButton:Show() else deleteButton:Hide() end
+  if mode == "upgrade" then equipButton:Show() else equipButton:Hide() end
+  for _, edge in ipairs(border) do
+    if warn then edge:Show() else edge:Hide() end
+  end
   frame:Show()
 end
 
+function NS.ShowMakeRoom(item)
+  show("room", "Make room", item, "Vendor value: " .. NS.FormatMoney(item.value), "")
+end
+
+function NS.ShowUpgrade(upgrade)
+  local value = upgrade.percent and string.format("+%.1f%%", upgrade.percent) or "Better"
+  local notes = {}
+  if upgrade.boe then notes[#notes + 1] = "|cffffd100Binds when you equip it|r" end
+  notes[#notes + 1] = upgrade.note
+  show("upgrade", "Upgrade", upgrade, value, table.concat(notes, "\n"), upgrade.boe)
+end
+
 function NS.HidePopup()
+  shownKey = nil -- reappearing starts the click pause again
   if frame then frame:Hide() end
 end
 
 SLASH_BAGTRIAGE1 = "/bagtriage"
-SlashCmdList.BAGTRIAGE = function()
+SlashCmdList.BAGTRIAGE = function(message)
+  local command, argument = (message or ""):lower():match("^%s*(%S*)%s*(%S*)")
+  if command == "role" then
+    local _, class = UnitClass("player")
+    for _, role in ipairs(NS.ROLES[class] or {}) do
+      if role == argument then
+        BagTriageCharDB = BagTriageCharDB or {}
+        BagTriageCharDB.role = role
+        print("BagTriage: judging gear as " .. role .. ".")
+        return
+      end
+    end
+    print("BagTriage: choose /bagtriage role " .. table.concat(NS.ROLES[class] or {}, " or ") ..
+          ". Now: " .. NS.Role() .. ".")
+    return
+  end
+  if command == "scan" then NS.QueueAll() end
   -- Closing only lasts until the player asks for the popup again.
   NS.ClearDismissal()
   NS.Refresh()

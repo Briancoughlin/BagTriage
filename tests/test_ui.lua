@@ -67,3 +67,78 @@ test("a quick second click does not delete the next item", function()
   button("Delete").scripts.OnClick()
   eq(Game.deleted[2], 102)
 end)
+
+local function equipButton()
+  for _, w in ipairs(Widgets) do
+    if w.name == "BagTriageEquip" then return w end
+  end
+end
+
+local function offerCloak(extra)
+  bag(0, { size = 8, gear(1, "INVTYPE_CLOAK", { AGILITY = 3, armor = 18 }, extra) })
+  Game.worn[15] = gear(2, "INVTYPE_CLOAK", { SPIRIT = 2, armor = 19 })
+  NS.ForgetSnapshot()
+  NS.QueueAll()
+  NS.Refresh()
+end
+
+local function click()
+  local equip = equipButton()
+  equip.scripts.PreClick(equip)
+  return equip.attributes.macrotext
+end
+
+test("equip button names the slot and the bag slot", function()
+  offerCloak()
+  Game.now = Game.now + 1
+  eq(click(), "/equipslot 15 0 1")
+  eq(equipButton().attributes.type, "macro")
+  eq(equipButton().attributes.useOnKeyDown, false)
+end)
+
+test("equip does nothing when clicked at once", function()
+  offerCloak()
+  eq(click(), "")
+end)
+
+test("equip does nothing after the slot changes", function()
+  offerCloak()
+  Game.now = Game.now + 1
+  Game.bags[0][1] = gear(3, "INVTYPE_CLOAK", {})
+  eq(click(), "")
+end)
+
+test("shows only the button for the mode", function()
+  offerCloak()
+  eq(equipButton():IsShown(), true)
+  eq(button("Delete"):IsShown(), false)
+  NS.ForgetSnapshot()
+  bag(0, { size = 2, grey(101) })
+  NS.Refresh()
+  eq(equipButton():IsShown(), false)
+  eq(button("Delete"):IsShown(), true)
+end)
+
+test("close drops the offered item", function()
+  offerCloak()
+  button("Close").scripts.OnClick()
+  eq(popup():IsShown(), false)
+  eq(NS.NextUpgrade(), nil)
+end)
+
+test("stores a role only if the class allows it", function()
+  Game.class = "DRUID"
+  SlashCmdList.BAGTRIAGE("role bear")
+  eq(BagTriageCharDB.role, "bear")
+  Game.class = "HUNTER"
+  SlashCmdList.BAGTRIAGE("role bear")
+  eq(NS.Role(), "hunter")
+end)
+
+test("scan offers gear already in the bags", function()
+  NS.ForgetSnapshot()
+  bag(0, { size = 8, gear(1, "INVTYPE_HEAD", { AGILITY = 3 }) })
+  SlashCmdList.BAGTRIAGE("scan")
+  eq(popup():IsShown(), true)
+  eq(equipButton():IsShown(), true)
+end)
