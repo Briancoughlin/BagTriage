@@ -4,7 +4,6 @@ Game = {}
 function Reset()
   Game.bags, Game.deleted = {}, {}
   Game.combat, Game.cursor, Game.pickupGives = false, nil, nil
-  if NS.Reset then NS.Reset() end
 end
 
 -- bag(0, { size = 4, grey(1), grey(2) }): listed items fill slots from 1.
@@ -86,3 +85,27 @@ function DeleteCursorItem()
   Game.deleted[#Game.deleted + 1] = Game.cursor
   Game.cursor = nil
 end
+
+-- A widget that remembers its scripts, text and visibility, and accepts any other call.
+local function widget()
+  local w = { scripts = {}, shown = true }
+  function w:SetScript(name, fn) self.scripts[name] = fn end
+  function w:SetText(text) self.text = text end
+  function w:Show() self.shown = true end
+  function w:Hide() self.shown = false end
+  function w:IsShown() return self.shown end
+  function w:CreateFontString() return widget() end
+  function w:GetPoint() return "TOP", nil, "TOP", 10, -20 end
+  function w:SetPoint(...) self.point = { ... } end
+  return setmetatable(w, { __index = function() return function() end end })
+end
+
+Widgets = {}
+function CreateFrame(kind, name)
+  local w = widget()
+  w.kind, w.name = kind, name
+  Widgets[#Widgets + 1] = w
+  return w
+end
+UIParent = widget()
+SlashCmdList = {}
