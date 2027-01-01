@@ -3,7 +3,7 @@ Game = {}
 
 function Reset()
   Game.bags, Game.deleted = {}, {}
-  Game.combat, Game.cursor, Game.pickupGives = false, nil, nil
+  Game.combat, Game.cursor, Game.pickupGives, Game.now = false, nil, nil, Game.now and Game.now + 100 or 100
 end
 
 -- bag(0, { size = 4, grey(1), grey(2) }): listed items fill slots from 1.
@@ -109,3 +109,4 @@ function CreateFrame(kind, name)
 end
 UIParent = widget()
 SlashCmdList = {}
+function GetTime() return Game.now end

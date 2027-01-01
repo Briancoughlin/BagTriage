@@ -46,6 +46,10 @@ function NS.Dismiss()
   NS.HidePopup()
 end
 
+function NS.ClearDismissal()
+  dismissedAt = nil
+end
+
 function NS.OnEvent(event)
   if event == "PLAYER_REGEN_DISABLED" then
     NS.HidePopup()
