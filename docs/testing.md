@@ -55,9 +55,10 @@ Use a kept item you would not mind losing: buying back is the only way to undo a
 - [x] Selling it shows the warning; Buy back returns it with no "action blocked" message
 - [x] Selling something else shows nothing
 
-## In game: minimap button (not yet run)
-- [ ] A bag button shows on the minimap
-- [ ] Left-click opens the window and closes it again
-- [ ] Right-click checks the bags
-- [ ] Dragging moves it, and it stays there after `/reload`
-- [ ] Scan bags in the window brings up the next offer
+## In game: minimap button, Scan bags and Keep (user reports all working, 2027-01-01)
+- [x] A bag button shows on the minimap
+- [x] Left-click opens the window and closes it again
+- [x] Right-click checks the bags
+- [x] Dragging moves it, and it stays there after `/reload`
+- [x] Scan bags in the window brings up the next offer
+- [x] Keep closes the card, with the window open
