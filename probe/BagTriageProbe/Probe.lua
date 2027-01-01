@@ -2,7 +2,7 @@
 local FUNCTIONS = {
   "C_Item.GetItemStats", "C_Item.GetItemInfo", "C_Item.EquipItemByName", "C_TooltipInfo.GetHyperlink",
   "GetInventoryItemLink", "UnitClass", "UnitLevel", "GetNumTalentTabs", "GetTalentTabInfo",
-  "GetSpecialization", "C_SpecializationInfo.GetSpecialization", "IsPlayerSpell",
+  "GetSpecialization", "C_SpecializationInfo.GetSpecialization", "IsPlayerSpell", "C_PlayerInfo.CanUseItem",
 }
 
 local function lookup(path)
@@ -24,6 +24,8 @@ local function record(link, result)
     end
     local item = { name = name, link = link, quality = quality, itemLevel = itemLevel, minLevel = minLevel,
                    equipLoc = equipLoc, class = class, subclass = subclass, bind = bind, tooltip = {} }
+    local id = tonumber(link:match("item:(%d+)"))
+    if id and C_PlayerInfo and C_PlayerInfo.CanUseItem then item.usable = C_PlayerInfo.CanUseItem(id) end
     item.stats = C_Item.GetItemStats(link)
     local data = C_TooltipInfo and C_TooltipInfo.GetHyperlink(link)
     for _, line in ipairs(data and data.lines or {}) do

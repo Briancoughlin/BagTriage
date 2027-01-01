@@ -16,21 +16,21 @@ function UnitClass() return "Druid", "DRUID" end
 function UnitLevel() return 23 end
 function GetNumTalentTabs() return 2 end
 function GetTalentTabInfo(i) return i == 1 and "Balance" or "Feral", "icon", i * 5 end
-function GetInventoryItemLink(_, slot) if slot == 1 then return "helm" end end
+function GetInventoryItemLink(_, slot) if slot == 1 then return "item:5" end end
 C_Container = {
   GetContainerNumSlots = function() return 2 end,
   GetContainerItemInfo = function(bag, slot)
-    if bag == 0 and slot == 1 then return { hyperlink = "ring", itemID = 8 } end
-    if bag == 0 and slot == 2 then return { hyperlink = "junk", itemID = 7 } end
+    if bag == 0 and slot == 1 then return { hyperlink = "item:8", itemID = 8 } end
+    if bag == 0 and slot == 2 then return { hyperlink = "item:7", itemID = 7 } end
   end,
   PickupContainerItem = touch("pickup"), UseContainerItem = touch("use"),
 }
 C_Item = {
   GetItemInfo = function(link)
-    local loc = ({ helm = "INVTYPE_HEAD", ring = "INVTYPE_FINGER", junk = "" })[link]
+    local loc = ({ ["item:5"] = "INVTYPE_HEAD", ["item:8"] = "INVTYPE_FINGER", ["item:7"] = "" })[link]
     return link, link, 2, 30, 25, "", "", 1, loc, 0, 0, 4, 0, 1
   end,
-  GetItemStats = function(link) return { ITEM_MOD_STAMINA_SHORT = #link } end,
+  GetItemStats = function(link) return { ITEM_MOD_STAMINA_SHORT = #link - 2 } end,
   EquipItemByName = touch("equip"),
 }
 C_TooltipInfo = {
@@ -39,6 +39,7 @@ C_TooltipInfo = {
   end,
 }
 DeleteCursorItem, ClearCursor = touch("delete"), touch("clear")
+C_PlayerInfo = { CanUseItem = function(id) return id == 5 end }
 """
 
 
@@ -66,6 +67,10 @@ class Probe(unittest.TestCase):
         self.lua.execute("C_TooltipInfo, GetNumTalentTabs = nil, nil; SlashCmdList.BAGTRIAGEPROBE('')")
         self.assertEqual(self.lua.eval("#BagTriageProbeDB.gear"), 2)
         self.assertFalse(self.lua.eval("BagTriageProbeDB.functions['C_TooltipInfo.GetHyperlink']"))
+
+    def test_records_whether_the_character_can_use_it(self):
+        self.assertTrue(self.lua.eval("BagTriageProbeDB.gear[1].usable"))
+        self.assertIs(self.lua.eval("BagTriageProbeDB.gear[2].usable"), False)
 
     def test_touches_no_items(self):
         self.assertEqual(self.lua.eval("#TOUCHED"), 0)
