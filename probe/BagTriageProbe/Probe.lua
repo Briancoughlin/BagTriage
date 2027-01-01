@@ -41,6 +41,10 @@ local BAG_PARTS = {
   "ContainerFrame_Update", "ContainerFrameMixin.UpdateItems", "ContainerFrameCombinedBagsMixin.UpdateItems",
   "ContainerFrameUtil_EnumerateContainerFrames", "TooltipDataProcessor.AddTooltipPostCall",
   "GameTooltip.SetBagItem", "hooksecurefunc",
+  -- Selling a kept item: what could be watched, blocked or bought back.
+  "C_Container.UseContainerItem", "C_Container.PickupContainerItem", "ContainerFrameItemButton_OnClick",
+  "ContainerFrameItemButtonMixin.OnClick", "StaticPopup_Show", "BuybackItem", "GetNumBuybackItems",
+  "C_MerchantFrame.GetBuybackItemID",
 }
 local BAG_FRAMES = {
   "ContainerFrameCombinedBags", "ContainerFrame1", "ContainerFrame2", "ContainerFrame3", "ContainerFrame4",

@@ -112,12 +112,15 @@ class Probe(unittest.TestCase):
             }
             ContainerFrameMixin = { UpdateItems = function() end }
             TooltipDataProcessor = { AddTooltipPostCall = function() end }
+            BuybackItem = function() end
             hooksecurefunc = function() end
             SlashCmdList.BAGTRIAGEPROBE('')
         """)
         self.assertTrue(self.lua.eval("BagTriageProbeDB.bags.has['ContainerFrameMixin.UpdateItems']"))
         self.assertTrue(self.lua.eval("BagTriageProbeDB.bags.has['TooltipDataProcessor.AddTooltipPostCall']"))
         self.assertFalse(self.lua.eval("BagTriageProbeDB.bags.has['ContainerFrame_Update']"))
+        self.assertTrue(self.lua.eval("BagTriageProbeDB.bags.has['BuybackItem']"))
+        self.assertFalse(self.lua.eval("BagTriageProbeDB.bags.has['C_MerchantFrame.GetBuybackItemID']"))
         self.assertEqual(self.lua.eval("BagTriageProbeDB.bags.frames.ContainerFrameCombinedBags"), "1 buttons, first 0:3")
 
     def test_touches_no_items(self):
