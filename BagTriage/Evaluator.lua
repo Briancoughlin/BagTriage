@@ -69,3 +69,95 @@ function NS.Score(link, ranged)
   end
   return total, unknown
 end
+
+local SLOTS = {
+  INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_CHEST = { 5 },
+  INVTYPE_ROBE = { 5 }, INVTYPE_WAIST = { 6 }, INVTYPE_LEGS = { 7 }, INVTYPE_FEET = { 8 },
+  INVTYPE_WRIST = { 9 }, INVTYPE_HAND = { 10 }, INVTYPE_FINGER = { 11, 12 }, INVTYPE_TRINKET = { 13, 14 },
+  INVTYPE_CLOAK = { 15 }, INVTYPE_WEAPON = { 16, 17 }, INVTYPE_SHIELD = { 17 }, INVTYPE_HOLDABLE = { 17 },
+  INVTYPE_WEAPONOFFHAND = { 17 }, INVTYPE_WEAPONMAINHAND = { 16 }, INVTYPE_2HWEAPON = { 16 },
+  INVTYPE_RANGED = { 18 }, INVTYPE_RANGEDRIGHT = { 18 }, INVTYPE_THROWN = { 18 }, INVTYPE_RELIC = { 18 },
+}
+local WEAPON_CLASS, FISHING_POLE, TOOL = 2, 20, 14
+
+local function locationOf(link)
+  return (select(9, C_Item.GetItemInfo(link)))
+end
+
+local function hasUnscoredEffect(link)
+  local data = C_TooltipInfo and C_TooltipInfo.GetHyperlink(link)
+  for _, line in ipairs(data and data.lines or {}) do
+    local text = line.leftText or ""
+    if text:find("^Use:") or text:find("^Chance on hit:") then return true end
+  end
+  return false
+end
+
+-- Returns the upgrade this bag item would be, else nil, plus "wait" or "level" if it may be one later.
+function NS.GetUpgrade(b, slot)
+  local info = C_Container.GetContainerItemInfo(b, slot)
+  if not info then return nil end
+  local link = info.hyperlink
+  local name, _, _, _, minLevel, _, _, _, equipLoc, _, _, class, subclass, bind = C_Item.GetItemInfo(link)
+  if not name then return nil, "wait" end
+
+  local slots = SLOTS[equipLoc]
+  if not slots then return nil end
+  if class == WEAPON_CLASS and (subclass == FISHING_POLE or subclass == TOOL) then return nil end
+  if (minLevel or 0) > UnitLevel("player") then return nil, "level" end
+  if not C_PlayerInfo.CanUseItem(info.itemID) then return nil end
+
+  local worn = {}
+  for _, invSlot in ipairs({ 16, 17, slots[1], slots[2] }) do
+    local wornLink = GetInventoryItemLink("player", invSlot)
+    if wornLink then
+      if not C_Item.GetItemInfo(wornLink) then return nil, "wait" end
+      worn[invSlot] = wornLink
+    end
+  end
+
+  local twoHanded = worn[16] and locationOf(worn[16]) == "INVTYPE_2HWEAPON"
+  if twoHanded and equipLoc ~= "INVTYPE_2HWEAPON" and (slots[1] == 16 or slots[1] == 17) then return nil end
+
+  local _, playerClass = UnitClass("player")
+  local ranged = playerClass == "HUNTER"
+  local unknown = false
+  local function scoreOf(wornLink)
+    if not wornLink then return 0 end
+    local score, strange = NS.Score(wornLink, ranged)
+    unknown = unknown or strange
+    return score
+  end
+
+  local invSlot, wornScore = slots[1], nil
+  if equipLoc == "INVTYPE_2HWEAPON" then
+    wornScore = scoreOf(worn[16]) + scoreOf(worn[17])
+  else
+    wornScore = scoreOf(worn[invSlot])
+    local second = slots[2]
+    -- A one-hander goes to the off hand only if a weapon is already there: no guess about dual wield.
+    if second == 17 then
+      local off = worn[17] and locationOf(worn[17])
+      if off ~= "INVTYPE_WEAPON" and off ~= "INVTYPE_WEAPONOFFHAND" then second = nil end
+    end
+    if second then
+      local other = scoreOf(worn[second])
+      if other < wornScore then invSlot, wornScore = second, other end
+    end
+  end
+
+  local new = scoreOf(link)
+  if new <= wornScore then return nil end
+
+  local note
+  if unknown then
+    note = "Has a stat BagTriage can't score"
+  elseif hasUnscoredEffect(link) or (worn[invSlot] and hasUnscoredEffect(worn[invSlot])) then
+    note = "Has an effect that isn't scored"
+  end
+  local percent
+  if not unknown and wornScore > 0 then percent = (new - wornScore) / wornScore * 100 end
+
+  return { bag = b, slot = slot, itemID = info.itemID, link = link, invSlot = invSlot,
+           percent = percent, boe = bind == BIND_ON_EQUIP and not info.isBound, note = note }
+end
