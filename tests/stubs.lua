@@ -141,6 +141,7 @@ local function widget()
   end
   function w:CreateTexture() return widget() end
   function w:SetAttribute(name, value) self.attributes[name] = value end
+  function w:GetAttribute(name) return self.attributes[name] end
   function w:GetPoint() return "TOP", nil, "TOP", 10, -20 end
   function w:SetPoint(...) self.point = { ... } end
   return setmetatable(w, { __index = function() return function() end end })

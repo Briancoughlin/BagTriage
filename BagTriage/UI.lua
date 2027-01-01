@@ -1,10 +1,14 @@
--- The popup: "Make room" or "Upgrade".
+-- The popup: "Make room", "Upgrade" or "Disenchant".
 local _, NS = ...
 
 local CLICK_PAUSE = 0.5 -- seconds, so a double click cannot delete an item the player has not seen
 local frame, titleText, itemText, valueText, noteText, deleteButton, equipButton
+local disenchantButton, closeButton, keepButton
 local border = {}
 local mode, current, shownKey, readyAt
+
+local YELLOW = { 1, 0.82, 0 }
+local RARITY = { [3] = { 0, 0.44, 0.87, name = "Rare" }, [4] = { 0.64, 0.21, 0.93, name = "Epic" } }
 
 function NS.FormatMoney(copper)
   local parts = {}
@@ -79,8 +83,43 @@ local function build()
     end
     self:SetAttribute("macrotext", text)
   end)
+  -- What comes off is queued, so an enchanter can deal with it next.
+  equipButton:SetScript("PostClick", function(self)
+    if not self:GetAttribute("macrotext") or self:GetAttribute("macrotext") == "" then return end
+    local slots = { current.invSlot }
+    if select(9, C_Item.GetItemInfo(current.link)) == "INVTYPE_2HWEAPON" then slots = { 16, 17 } end
+    for _, invSlot in ipairs(slots) do
+      local worn = GetInventoryItemLink("player", invSlot)
+      if worn then NS.Replaced(worn) end
+    end
+  end)
 
-  button("Close", 55, function()
+  -- Cast by name, then let the game target the bag slot. Unlike "/use", a failed cast cannot equip the item.
+  disenchantButton = button("Disenchant", -55, nil, "BagTriageDisenchant",
+                            "SecureActionButtonTemplate, UIPanelButtonTemplate")
+  disenchantButton:RegisterForClicks("AnyUp")
+  disenchantButton:SetAttribute("useOnKeyDown", false)
+  disenchantButton:SetAttribute("type", "spell")
+  disenchantButton:SetScript("PreClick", function(self)
+    if InCombatLockdown() then return end
+    local spell, bagID, slotID
+    if mode == "disenchant" and current and GetTime() >= readyAt then
+      local info = C_Container.GetContainerItemInfo(current.bag, current.slot)
+      if info and info.hyperlink == current.link then
+        spell, bagID, slotID = C_Spell.GetSpellName(NS.DISENCHANT_SPELL), current.bag, current.slot
+      end
+    end
+    self:SetAttribute("spell", spell)
+    self:SetAttribute("target-bag", bagID)
+    self:SetAttribute("target-slot", slotID)
+  end)
+
+  keepButton = button("Keep", 55, function()
+    NS.Keep(current.link)
+    NS.Refresh()
+  end)
+
+  closeButton = button("Close", 55, function()
     if mode == "upgrade" then
       NS.Drop(current.link)
       NS.Refresh()
@@ -89,11 +128,10 @@ local function build()
     end
   end)
 
-  -- A yellow edge for items that bind when equipped.
+  -- A coloured edge draws the eye to a warning.
   for i, edge in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" },
                           { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
     local texture = frame:CreateTexture(nil, "OVERLAY")
-    texture:SetColorTexture(1, 0.82, 0, 1)
     texture:SetPoint(edge[1])
     texture:SetPoint(edge[2])
     if i <= 2 then texture:SetHeight(2) else texture:SetWidth(2) end
@@ -101,7 +139,7 @@ local function build()
   end
 end
 
-local function show(newMode, title, item, value, note, warn)
+local function show(newMode, title, item, value, note, colour)
   if not frame then build() end
   -- A new item must be on screen for a moment before a click counts.
   local key = newMode .. item.bag .. ":" .. item.slot .. ":" .. item.link
@@ -115,8 +153,22 @@ local function show(newMode, title, item, value, note, warn)
   noteText:SetText(note)
   if mode == "room" then deleteButton:Show() else deleteButton:Hide() end
   if mode == "upgrade" then equipButton:Show() else equipButton:Hide() end
+  if mode == "disenchant" then
+    disenchantButton:Show()
+    keepButton:Show()
+    closeButton:Hide()
+  else
+    disenchantButton:Hide()
+    keepButton:Hide()
+    closeButton:Show()
+  end
   for _, edge in ipairs(border) do
-    if warn then edge:Show() else edge:Hide() end
+    if colour then
+      edge:SetColorTexture(colour[1], colour[2], colour[3], 1)
+      edge:Show()
+    else
+      edge:Hide()
+    end
   end
   frame:Show()
 end
@@ -130,7 +182,14 @@ function NS.ShowUpgrade(upgrade)
   local notes = {}
   if upgrade.boe then notes[#notes + 1] = "|cffffd100Binds when you equip it|r" end
   notes[#notes + 1] = upgrade.note
-  show("upgrade", "Upgrade", upgrade, value, table.concat(notes, "\n"), upgrade.boe)
+  show("upgrade", "Upgrade", upgrade, value, table.concat(notes, "\n"), upgrade.boe and YELLOW or nil)
+end
+
+function NS.ShowDisenchant(item)
+  local rarity, notes = RARITY[item.quality], {}
+  if rarity then notes[#notes + 1] = "|cffff4040" .. rarity.name .. " item: disenchanting destroys it|r" end
+  if item.boe then notes[#notes + 1] = "|cffffd100Binds when equipped. Could be sold instead|r" end
+  show("disenchant", "Disenchant", item, "", table.concat(notes, "\n"), rarity or (item.boe and YELLOW) or nil)
 end
 
 function NS.HidePopup()

@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: BagTriage
-## Notes: Offers to equip upgrades, and to delete your cheapest grey item when bags are nearly full.
-## Version: 0.3.0
+## Notes: Offers to equip upgrades, disenchant unwanted gear and delete grey items when bags are nearly full.
+## Version: 0.4.0
 ## SavedVariables: BagTriageDB
 ## SavedVariablesPerCharacter: BagTriageCharDB
 Weights.lua

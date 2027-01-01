@@ -17,6 +17,7 @@ FORBIDDEN = {
     "moves money or sells items": r"\b(SetTradeMoney|AcceptTrade|SetSendMailMoney|PickupPlayerMoney|"
                                   r"C_AuctionHouse|PostAuction|DepositGuildBankMoney|WithdrawGuildBankMoney)\b",
     "changes guild, group or friends": r"\b(Guild(Invite|Uninvite|Promote|Disband|Leave)|InviteUnit|C_FriendList)\b",
+    "uses an item from a button (that can equip it)": r"""["']type["']\s*,\s*["']item["']""",
     "looks up a global by a built name": r"_G\s*\[\s*['\"]",
 }
 

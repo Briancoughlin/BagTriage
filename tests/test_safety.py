@@ -39,6 +39,9 @@ class SafetyScan(unittest.TestCase):
         for line in ('t = "/cast Fireball"', "t = '/use 0 1'", 't = "/sell "'):
             self.assertTrue(problems({"A.toc": TOC, "Core.lua": "", "A.lua": line + "\n"}), line)
 
+    def test_catches_an_item_button(self):
+        self.assertTrue(problems({"A.toc": TOC, "Core.lua": "", "A.lua": 'b:SetAttribute("type", "item")\n'}))
+
     def test_catches_risky_calls(self):
         for line in ("RunScript(text)", "SendChatMessage('hi')", "AcceptTrade()", "_G['a'..b]()"):
             self.assertTrue(problems({"A.toc": TOC, "Core.lua": "", "A.lua": line + "\n"}), line)

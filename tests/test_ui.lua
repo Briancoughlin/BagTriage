@@ -160,3 +160,92 @@ test("changing role checks the bags again", function()
   SlashCmdList.BAGTRIAGE("role balance")
   eq(popup():IsShown(), true)
 end)
+
+local function byName(name)
+  for _, w in ipairs(Widgets) do
+    if w.name == name then return w end
+  end
+end
+
+local function offerShard(extra)
+  NS.HidePopup()
+  NS.ForgetSnapshot()
+  Game.enchanter = true
+  Game.worn[1] = gear(99, "INVTYPE_HEAD", { AGILITY = 10 })
+  bag(0, { size = 8, gear(1, "INVTYPE_HEAD", { AGILITY = 2 }, extra) })
+  NS.QueueAll()
+  NS.Refresh()
+end
+
+local function cast()
+  local b = byName("BagTriageDisenchant")
+  b.scripts.PreClick(b)
+  return b.attributes.spell, b.attributes["target-bag"], b.attributes["target-slot"]
+end
+
+local function noted(part)
+  for _, w in ipairs(Widgets) do
+    if w.kind == "FontString" and w.text and w.text:find(part, 1, true) then return true end
+  end
+  return false
+end
+
+test("disenchant button casts on the shown slot", function()
+  offerShard()
+  Game.now = Game.now + 1
+  local spell, b, slot = cast()
+  eq(spell, "Disenchant")
+  eq(b, 0)
+  eq(slot, 1)
+  eq(byName("BagTriageDisenchant").attributes.type, "spell")
+  eq(byName("BagTriageDisenchant"):IsShown(), true)
+  eq(button("Delete"):IsShown(), false)
+end)
+
+test("disenchant does nothing when clicked at once or after the slot changes", function()
+  offerShard()
+  eq(cast(), nil)
+  Game.now = Game.now + 1
+  Game.bags[0][1] = gear(3, "INVTYPE_HEAD", {})
+  local spell, b, slot = cast()
+  eq(spell, nil)
+  eq(b, nil)
+  eq(slot, nil)
+end)
+
+test("Keep closes the card and remembers", function()
+  offerShard()
+  button("Keep").scripts.OnClick()
+  eq(popup():IsShown(), false)
+  eq(BagTriageCharDB.keep["item:1"], true)
+end)
+
+test("warns on blue and purple offers, not on green", function()
+  BagTriageCharDB = { disenchant = { [2] = true, [3] = true, [4] = true } }
+  offerShard()
+  eq(noted("Rare item"), false)
+  offerShard({ quality = 3 })
+  eq(noted("Rare item: disenchanting destroys it"), true)
+  offerShard({ quality = 4, bind = 2 })
+  eq(noted("Epic item: disenchanting destroys it"), true)
+  eq(noted("Could be sold instead"), true)
+end)
+
+test("equipping marks the worn item as replaced", function()
+  NS.HidePopup()
+  NS.ForgetSnapshot()
+  Game.enchanter = true
+  NS.Snapshot()
+  Game.worn[15] = gear(2, "INVTYPE_CLOAK", { SPIRIT = 2 })
+  bag(0, { size = 8, gear(1, "INVTYPE_CLOAK", { AGILITY = 3 }) })
+  NS.Snapshot()
+  NS.QueueAll()
+  NS.Refresh()
+  Game.now = Game.now + 1
+  local equip = byName("BagTriageEquip")
+  equip.scripts.PreClick(equip)
+  equip.scripts.PostClick(equip)
+  Game.bags[0][1], Game.worn[15] = Game.worn[15], Game.bags[0][1]
+  NS.OnEvent("BAG_UPDATE_DELAYED")
+  eq(byName("BagTriageDisenchant"):IsShown(), true)
+end)

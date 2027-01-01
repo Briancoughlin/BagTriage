@@ -13,7 +13,10 @@ local BANDS = { { "leveling", "1-59" }, { "max", "60" } }
 local window, status, editing, pawnBox, previewText
 local boxes, roleButtons, bandButtons = {}, {}, {}
 local role, band
-local HEIGHT = 330
+local HEIGHT = 384
+local RARITIES = { { 2, "Green" }, { 3, "Blue" }, { 4, "Purple" } }
+local DANGER = { [3] = "rare items", [4] = "epic items" }
+local rarityButtons, rarityLabel, rarityWarning = {}, nil, nil
 
 local function say(text) status:SetText(text) end
 
@@ -69,6 +72,34 @@ local function import()
   end
   apply(values)
   say(#skipped == 0 and "Imported." or "Imported. Left out: " .. table.concat(skipped, ", "))
+end
+
+-- Which rarities an enchanter is offered. Hidden from everyone else.
+local function showRarities()
+  local enchanter, on = NS.IsEnchanter(), NS.Rarities()
+  local warnings = {}
+  if enchanter then rarityLabel:Show() else rarityLabel:Hide() end
+  for _, rarity in ipairs(RARITIES) do
+    local b = rarityButtons[rarity[1]]
+    if enchanter then b:Show() else b:Hide() end
+    if on[rarity[1]] then b:LockHighlight() else b:UnlockHighlight() end
+    b:SetNormalFontObject(on[rarity[1]] and "GameFontGreen" or "GameFontNormal")
+    if enchanter and on[rarity[1]] and DANGER[rarity[1]] then warnings[#warnings + 1] = DANGER[rarity[1]] end
+  end
+  rarityWarning:SetText(#warnings == 0 and "" or
+    "|cffff4040Warning: one click can now destroy " .. table.concat(warnings, " and destroy ") .. ".|r")
+end
+
+local function toggleRarity(quality)
+  local on = {}
+  for _, rarity in ipairs(RARITIES) do on[rarity[1]] = NS.Rarities()[rarity[1]] and true or false end
+  on[quality] = not on[quality]
+  BagTriageCharDB = BagTriageCharDB or {}
+  BagTriageCharDB.disenchant = on
+  showRarities()
+  NS.QueueAll()
+  NS.ClearDismissal()
+  NS.Refresh()
 end
 
 -- What would be worth wearing after a respec, without switching.
@@ -168,14 +199,23 @@ local function build()
   button("Import", 90, 350, -231, import)
 
   status = label("", 12, -264)
-  previewText = label("", 12, -326)
-  label("Healer weights: SixtySim (sixtysim.com)", 12, -304)
+  previewText = label("", 12, -366)
+  rarityLabel = label("Offer to disenchant:", 12, -292)
+  for i, rarity in ipairs(RARITIES) do
+    rarityButtons[rarity[1]] = button(rarity[2], 70, 160 + (i - 1) * 76, -287, function()
+      toggleRarity(rarity[1])
+    end)
+  end
+  rarityWarning = label("", 12, -316)
+
+  label("Healer weights: SixtySim (sixtysim.com)", 12, -344)
 end
 
 function NS.OpenWeights()
   if not window then build() end
   role, band = NS.Role(), NS.Band()
   load()
+  showRarities()
   say("")
   window:Show()
 end
