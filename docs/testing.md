@@ -54,3 +54,9 @@ Use a kept item you would not mind losing: buying back is the only way to undo a
 - [x] Its tooltip says "BagTriage: Keep"
 - [x] Selling it shows the warning; Buy back returns it with no "action blocked" message
 - [x] Selling something else shows nothing
+
+## In game: minimap button (not yet run)
+- [ ] A bag button shows on the minimap
+- [ ] Left-click opens the window and closes it again
+- [ ] Right-click checks the bags
+- [ ] Dragging moves it, and it stays there after `/reload`

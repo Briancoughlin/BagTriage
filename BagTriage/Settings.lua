@@ -313,6 +313,10 @@ function NS.OpenWeights()
   window:Show()
 end
 
+function NS.ToggleWeights()
+  if window and window:IsShown() then window:Hide() else NS.OpenWeights() end
+end
+
 -- A page under Options > AddOns, where the game supports it.
 if Settings and Settings.RegisterCanvasLayoutCategory then
   local optionsPage = CreateFrame("Frame")
