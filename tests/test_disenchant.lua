@@ -89,3 +89,15 @@ end)
 test("flags bind on equip", function()
   eq(judge(head(1, 2, { bind = 2 })).boe, true)
 end)
+
+test("keeps an item with an Equip effect it cannot read", function()
+  Game.tooltips["item:1"] = "Equip: Improves your chance to hit by 1%."
+  eq(judge(head(1, 2)), nil)
+end)
+
+test("still offers items whose Equip line is a stat it reads", function()
+  Game.tooltips["item:1"] = "Equip: +3 Attack Power."
+  eq(judge(head(1, 2)).itemID, 1)
+  Game.tooltips["item:2"] = "Equip: Increases damage and healing done by magical spells and effects by up to 5."
+  eq(judge(head(2, 2)).itemID, 2)
+end)

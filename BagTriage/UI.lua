@@ -34,6 +34,16 @@ local function line(y)
   return text
 end
 
+-- What is about to come off is queued, so an enchanter can deal with it next.
+local function markReplaced(upgrade)
+  local slots = { upgrade.invSlot }
+  if select(9, C_Item.GetItemInfo(upgrade.link)) == "INVTYPE_2HWEAPON" then slots = { 16, 17 } end
+  for _, invSlot in ipairs(slots) do
+    local worn = GetInventoryItemLink("player", invSlot)
+    if worn then NS.Replaced(worn) end
+  end
+end
+
 local function build()
   frame = CreateFrame("Frame", "BagTriageFrame", UIParent, "InsetFrameTemplate")
   frame:SetSize(260, 130)
@@ -79,21 +89,11 @@ local function build()
       local info = C_Container.GetContainerItemInfo(current.bag, current.slot)
       if info and info.hyperlink == current.link then
         text = "/equipslot " .. current.invSlot .. " " .. current.bag .. " " .. current.slot
+        markReplaced(current)
       end
     end
     self:SetAttribute("macrotext", text)
   end)
-  -- What comes off is queued, so an enchanter can deal with it next.
-  equipButton:SetScript("PostClick", function(self)
-    if not self:GetAttribute("macrotext") or self:GetAttribute("macrotext") == "" then return end
-    local slots = { current.invSlot }
-    if select(9, C_Item.GetItemInfo(current.link)) == "INVTYPE_2HWEAPON" then slots = { 16, 17 } end
-    for _, invSlot in ipairs(slots) do
-      local worn = GetInventoryItemLink("player", invSlot)
-      if worn then NS.Replaced(worn) end
-    end
-  end)
-
   -- Cast by name, then let the game target the bag slot. Unlike "/use", a failed cast cannot equip the item.
   disenchantButton = button("Disenchant", -55, nil, "BagTriageDisenchant",
                             "SecureActionButtonTemplate, UIPanelButtonTemplate")

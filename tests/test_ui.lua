@@ -244,7 +244,6 @@ test("equipping marks the worn item as replaced", function()
   Game.now = Game.now + 1
   local equip = byName("BagTriageEquip")
   equip.scripts.PreClick(equip)
-  equip.scripts.PostClick(equip)
   Game.bags[0][1], Game.worn[15] = Game.worn[15], Game.bags[0][1]
   NS.OnEvent("BAG_UPDATE_DELAYED")
   eq(byName("BagTriageDisenchant"):IsShown(), true)

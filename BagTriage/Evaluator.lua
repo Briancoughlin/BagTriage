@@ -200,6 +200,23 @@ local function dps(link)
   return (C_Item.GetItemStats(link) or {})[NS.DPS_KEY] or 0
 end
 
+-- "Equip:" lines that GetItemStats is known to report (seen in game). Any other might be lost on us.
+local READ_EFFECTS = { "^Equip: %+%d+ Attack Power%.", "^Equip: Increases damage and healing done by magical spells" }
+
+local function hasUnreadEquipLine(link)
+  local data = C_TooltipInfo and C_TooltipInfo.GetHyperlink(link)
+  if not data then return true end
+  for _, line in ipairs(data.lines or {}) do
+    local text = line.leftText or ""
+    if text:find("^Equip:") then
+      local read = false
+      for _, pattern in ipairs(READ_EFFECTS) do read = read or text:find(pattern) ~= nil end
+      if not read then return true end
+    end
+  end
+  return false
+end
+
 -- True only if what is worn is at least as good for every spec of the class.
 local function clearlyWorse(link, equipLoc)
   local _, class = UnitClass("player")
@@ -239,7 +256,7 @@ function NS.GetDisenchantable(b, slot)
   if class == WEAPON_CLASS and (subclass == FISHING_POLE or subclass == TOOL) then return nil end
   if (minLevel or 0) > UnitLevel("player") then return nil, "level" end
   local _, unknown = NS.Score(link, false)
-  if unknown or hasUnscoredEffect(link) then return nil end
+  if unknown or hasUnscoredEffect(link) or hasUnreadEquipLine(link) then return nil end
   if C_PlayerInfo.CanUseItem(info.itemID) and not clearlyWorse(link, equipLoc) then return nil end
 
   return { kind = "disenchant", bag = b, slot = slot, itemID = info.itemID, link = link,
