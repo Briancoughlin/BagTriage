@@ -19,3 +19,8 @@ test("ignores free slots in special bags", function()
   bag(1, { size = 16, family = 1 })
   eq(NS.FreeSlots(), 1)
 end)
+
+test("never offers quest starters or quest-bound items", function()
+  bag(0, { grey(1, 1, 1, { questID = 55 }), grey(2, 1, 1, { bind = 4 }) })
+  eq(NS.GetWorstDeletableItem(), nil)
+end)

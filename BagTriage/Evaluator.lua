@@ -3,7 +3,7 @@ local _, NS = ...
 
 NS.LAST_BAG = 4 -- backpack (0) and the four bag slots
 
-local HEARTHSTONE, POOR, QUEST_CLASS, BIND_ON_EQUIP = 6948, 0, 12, 2
+local HEARTHSTONE, POOR, QUEST_CLASS, BIND_ON_EQUIP, BIND_QUEST = 6948, 0, 12, 2, 4
 
 function NS.FreeSlots()
   local total = 0
@@ -20,12 +20,13 @@ function NS.IsDeletable(b, slot)
   local info = C_Container.GetContainerItemInfo(b, slot)
   if not info or info.isLocked or info.quality ~= POOR or info.itemID == HEARTHSTONE then return nil end
   local quest = C_Container.GetContainerItemQuestInfo(b, slot)
-  if quest and quest.isQuestItem then return nil end
+  -- questID without isQuestItem is an item that starts a quest.
+  if quest and (quest.isQuestItem or quest.questID) then return nil end
   if C_Container.GetContainerItemEquipmentSetInfo(b, slot) then return nil end
 
   local name, _, _, _, _, _, _, _, _, _, price, class, _, bind = C_Item.GetItemInfo(info.hyperlink)
   -- Details not loaded yet: skip it rather than treat it as worthless.
-  if not name or class == QUEST_CLASS or bind == BIND_ON_EQUIP then return nil end
+  if not name or class == QUEST_CLASS or bind == BIND_ON_EQUIP or bind == BIND_QUEST then return nil end
 
   return { bag = b, slot = slot, itemID = info.itemID, link = info.hyperlink,
            count = info.stackCount, value = (price or 0) * info.stackCount }

@@ -47,7 +47,7 @@ C_Container = {
   end,
   GetContainerItemQuestInfo = function(b, slot)
     local item = at(b, slot)
-    return { isQuestItem = item and item.quest or false }
+    return { isQuestItem = item and item.quest or false, questID = item and item.questID }
   end,
   GetContainerItemEquipmentSetInfo = function(b, slot)
     local item = at(b, slot)
