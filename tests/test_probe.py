@@ -12,18 +12,31 @@ TOUCHED, OUT, SlashCmdList = {}, {}, {}
 local function touch(name) return function() TOUCHED[#TOUCHED + 1] = name end end
 function print(...) OUT[#OUT + 1] = table.concat({...}, " ") end
 function GetBuildInfo() return "1.60.1", "1", "date", 16001 end
+function UnitClass() return "Druid", "DRUID" end
+function UnitLevel() return 23 end
+function GetNumTalentTabs() return 2 end
+function GetTalentTabInfo(i) return i == 1 and "Balance" or "Feral", "icon", i * 5 end
 function GetInventoryItemLink(_, slot) if slot == 1 then return "helm" end end
 C_Container = {
   GetContainerNumSlots = function() return 2 end,
   GetContainerItemInfo = function(bag, slot)
-    if bag == 0 and slot == 2 then return { itemID = 7, stackCount = 3 } end
+    if bag == 0 and slot == 1 then return { hyperlink = "ring", itemID = 8 } end
+    if bag == 0 and slot == 2 then return { hyperlink = "junk", itemID = 7 } end
   end,
   PickupContainerItem = touch("pickup"), UseContainerItem = touch("use"),
 }
 C_Item = {
-  GetItemInfo = function() return "Junk", "link", 0 end,
-  GetItemStats = function() return { ITEM_MOD_STAMINA_SHORT = 5 } end,
+  GetItemInfo = function(link)
+    local loc = ({ helm = "INVTYPE_HEAD", ring = "INVTYPE_FINGER", junk = "" })[link]
+    return link, link, 2, 30, 25, "", "", 1, loc, 0, 0, 4, 0, 1
+  end,
+  GetItemStats = function(link) return { ITEM_MOD_STAMINA_SHORT = #link } end,
   EquipItemByName = touch("equip"),
+}
+C_TooltipInfo = {
+  GetHyperlink = function(link)
+    return { lines = { { leftText = link }, { leftText = "Equip: Improves your chance to hit by 1%." } } }
+  end,
 }
 DeleteCursorItem, ClearCursor = touch("delete"), touch("clear")
 """
@@ -37,13 +50,22 @@ class Probe(unittest.TestCase):
             self.lua.execute(handle.read())
         self.lua.execute("SlashCmdList.BAGTRIAGEPROBE('')")
 
-    def test_records_what_exists(self):
-        self.assertEqual(self.lua.eval("BagTriageProbeDB.interface"), 16001)
-        self.assertTrue(self.lua.eval("BagTriageProbeDB.functions['DeleteCursorItem']"))
-        self.assertFalse(self.lua.eval("BagTriageProbeDB.functions['CursorHasItem']"))
-        self.assertEqual(self.lua.eval("BagTriageProbeDB.containerFields"), "itemID,stackCount")
-        self.assertEqual(self.lua.eval("BagTriageProbeDB.itemInfo[1]"), "Junk")
-        self.assertEqual(self.lua.eval("BagTriageProbeDB.statKeys"), "ITEM_MOD_STAMINA_SHORT")
+    def test_records_the_character(self):
+        self.assertEqual(self.lua.eval("BagTriageProbeDB.class"), "DRUID")
+        self.assertEqual(self.lua.eval("BagTriageProbeDB.level"), 23)
+        self.assertEqual(self.lua.eval("BagTriageProbeDB.talentTabs[2]"), "Feral|icon|10")
+
+    def test_records_gear_from_worn_and_bags_but_not_junk(self):
+        self.assertEqual(self.lua.eval("#BagTriageProbeDB.gear"), 2)
+        self.assertEqual(self.lua.eval("BagTriageProbeDB.gear[1].equipLoc"), "INVTYPE_HEAD")
+        self.assertEqual(self.lua.eval("BagTriageProbeDB.gear[2].stats.ITEM_MOD_STAMINA_SHORT"), 4)
+        self.assertEqual(self.lua.eval("BagTriageProbeDB.gear[2].tooltip[2]"),
+                         "Equip: Improves your chance to hit by 1%.")
+
+    def test_survives_missing_functions(self):
+        self.lua.execute("C_TooltipInfo, GetNumTalentTabs = nil, nil; SlashCmdList.BAGTRIAGEPROBE('')")
+        self.assertEqual(self.lua.eval("#BagTriageProbeDB.gear"), 2)
+        self.assertFalse(self.lua.eval("BagTriageProbeDB.functions['C_TooltipInfo.GetHyperlink']"))
 
     def test_touches_no_items(self):
         self.assertEqual(self.lua.eval("#TOUCHED"), 0)
