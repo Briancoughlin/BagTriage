@@ -60,3 +60,4 @@ Use a kept item you would not mind losing: buying back is the only way to undo a
 - [ ] Left-click opens the window and closes it again
 - [ ] Right-click checks the bags
 - [ ] Dragging moves it, and it stays there after `/reload`
+- [ ] Scan bags in the window brings up the next offer

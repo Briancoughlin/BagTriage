@@ -38,7 +38,7 @@ The popup appears by itself. It stays out of the way in combat.
 | Command | What it does |
 |---|---|
 | `/bagtriage` | Brings back a popup you closed |
-| `/bagtriage scan` | Looks through everything in your bags again |
+| `/bagtriage scan` | Looks through everything in your bags again (also **Scan bags** in the window) |
 | `/bagtriage weights` | Your spec, stat weights, Pawn import and kept items |
 | `/bagtriage role <name>` | Picks your spec without opening the window |
 

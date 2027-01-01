@@ -43,3 +43,17 @@ test("only one button is made", function()
   NS.CreateMinimapButton()
   eq(find("BagTriageMinimapButton"), b)
 end)
+
+test("Scan bags in the window checks the bags again", function()
+  NS.HidePopup()
+  Game.worn[1] = gear(99, "INVTYPE_HEAD", { AGILITY = 1 })
+  bag(0, { size = 8, gear(2, "INVTYPE_HEAD", { AGILITY = 9 }) })
+  NS.OpenWeights()
+  for i = #Widgets, 1, -1 do
+    if Widgets[i].text == "Scan bags" and Widgets[i].scripts.OnClick then
+      Widgets[i].scripts.OnClick()
+      break
+    end
+  end
+  eq(find("BagTriageFrame"):IsShown(), true)
+end)

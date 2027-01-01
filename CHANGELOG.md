@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 - Minimap button: click for the window, right-click to check your bags
+- Scan bags button in the window
 
 ## [0.5.0] - 2027-01-01
 
