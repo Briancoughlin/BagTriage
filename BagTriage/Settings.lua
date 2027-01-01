@@ -17,8 +17,17 @@ local HEIGHT = 330
 
 local function say(text) status:SetText(text) end
 
+local function highlight(buttons, picked)
+  for name, b in pairs(buttons) do
+    if name == picked then b:LockHighlight() else b:UnlockHighlight() end
+    b:SetNormalFontObject(name == picked and "GameFontGreen" or "GameFontNormal")
+  end
+end
+
 -- Fills the boxes for the role and band being edited.
 local function load()
+  highlight(roleButtons, role)
+  highlight(bandButtons, band)
   local values = NS.Weights(role, band)
   for _, stat in ipairs(STATS) do
     boxes[stat[1]]:SetText(tostring(values[stat[3]] or 0))
@@ -62,13 +71,20 @@ local function import()
   say(#skipped == 0 and "Imported." or "Imported. Left out: " .. table.concat(skipped, ", "))
 end
 
+-- What would be worth wearing after a respec, without switching.
 local function preview()
+  local _, class = UnitClass("player")
   local lines = {}
-  for _, up in ipairs(NS.Preview(role)) do
-    local percent = up.percent and string.format("+%.1f%%", up.percent) or "better"
-    lines[#lines + 1] = up.link .. "  " .. percent
+  for _, other in ipairs(NS.ROLES[class] or NS.ROLES.MAGE) do
+    if other ~= role then
+      local list = NS.Preview(other)
+      lines[#lines + 1] = "As " .. NS.LABELS[other] .. ":" .. (#list == 0 and " nothing better in your bags" or "")
+      for _, up in ipairs(list) do
+        local percent = up.percent and string.format("+%.1f%%", up.percent) or "better"
+        lines[#lines + 1] = "   " .. up.link .. "  " .. percent
+      end
+    end
   end
-  if #lines == 0 then lines[1] = "Nothing in your bags beats what you wear as " .. NS.LABELS[role] .. "." end
   lines[#lines + 1] = "At your level. Looks at your bags, not your bank. Compares stats, not talents."
   previewText:SetText(table.concat(lines, "\n"))
   window:SetHeight(HEIGHT + 16 * (#lines + 1))
@@ -114,8 +130,13 @@ local function build()
   for i, name in ipairs(NS.ROLES[class] or NS.ROLES.MAGE) do
     roleButtons[name] = button(NS.LABELS[name], 100, 12 + (i - 1) * 106, -32, function()
       role = name
+      BagTriageCharDB = BagTriageCharDB or {}
+      BagTriageCharDB.role = name
       load()
-      say("")
+      NS.QueueAll()
+      NS.ClearDismissal()
+      NS.Refresh()
+      say("Your gear is now judged as " .. NS.LABELS[name] .. ".")
     end)
   end
   for i, choice in ipairs(BANDS) do
@@ -140,15 +161,7 @@ local function build()
     say("Back to the defaults.")
   end)
 
-  button("Preview", 80, 254, -178, preview)
-  button("Use this role", 110, 340, -178, function()
-    BagTriageCharDB = BagTriageCharDB or {}
-    BagTriageCharDB.role = role
-    NS.QueueAll()
-    NS.ClearDismissal()
-    NS.Refresh()
-    say("Your gear is now judged as " .. NS.LABELS[role] .. ".")
-  end)
+  button("Preview other specs", 150, 254, -178, preview)
 
   label("Pawn string:", 12, -214)
   pawnBox = edit("BagTriagePawnBox", 320, 16, -232)

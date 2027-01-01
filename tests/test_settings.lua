@@ -16,12 +16,15 @@ local function saved() return BagTriageCharDB.weights.beastmastery.leveling end
 local function open() NS.OpenWeights() end
 
 -- First: the window's role buttons are made once, for the character's class.
-test("shows another role's values without changing the character's role", function()
+test("clicking a spec applies and highlights it", function()
   Game.class = "DRUID"
   open()
+  eq(button("Cat").locked, true)
   press("Balance")
   eq(box("SP"):GetText(), "1")
-  eq(NS.Role(), "cat")
+  eq(NS.Role(), "balance")
+  eq(button("Balance").locked, true)
+  eq(button("Cat").locked, false)
 end)
 
 test("opens on the current role and band", function()
@@ -88,15 +91,17 @@ test("preview lists better items and says what it cannot see", function()
   bag(0, { gear(1, "INVTYPE_CLOAK", { AGILITY = 3 }) })
   Game.worn[15] = gear(2, "INVTYPE_CLOAK", { AGILITY = 1 })
   open()
-  press("Preview")
+  press("Preview other specs")
   eq(said("item:1"), true)
+  eq(said("As Marksmanship"), true)
   eq(said("not your bank"), true)
+  eq(NS.Role(), "beastmastery")
 end)
 
 test("the window grows to hold a preview and shrinks again", function()
   local window = find(function(w) return w.name == "BagTriageWeightsFrame" end)
   open()
-  press("Preview")
+  press("Preview other specs")
   eq(window.height > 330, true)
   press("1-59")
   eq(window.height, 330)

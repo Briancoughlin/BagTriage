@@ -13,12 +13,13 @@ local function said(part)
 end
 local function open() NS.OpenWeights() end
 
-test("Use this role makes the shown role the character's", function()
+test("the picked spec is still highlighted when reopened", function()
   open()
   press("Survival")
-  eq(NS.Role(), "beastmastery")
-  press("Use this role")
+  open()
   eq(NS.Role(), "survival")
+  eq(button("Survival").locked, true)
+  eq(button("Use this role"), nil)
 end)
 
 test("treats every hunter spec as ranged when importing", function()

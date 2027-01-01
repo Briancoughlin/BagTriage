@@ -128,6 +128,8 @@ local function widget()
   function w:SetText(text) self.text = text end
   function w:GetText() return self.text or "" end
   function w:SetHeight(height) self.height = height end
+  function w:LockHighlight() self.locked = true end
+  function w:UnlockHighlight() self.locked = false end
   function w:Show() self.shown = true end
   function w:Hide() self.shown = false end
   function w:IsShown() return self.shown end
