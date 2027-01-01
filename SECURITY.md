@@ -3,7 +3,7 @@
 ## Supported versions
 | Version | Supported |
 |---|---|
-| 0.5.x | Current |
+| 0.6.x | Current |
 
 ## Reporting a vulnerability
 Please do not open a public issue. Use **Security > Report a vulnerability** on
