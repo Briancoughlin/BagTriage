@@ -25,7 +25,7 @@ local function load()
   end
   previewText:SetText("")
   window:SetHeight(HEIGHT)
-  editing:SetText("Editing " .. role .. ", levels " .. (band == "max" and "60" or "1-59"))
+  editing:SetText("Editing " .. NS.LABELS[role] .. ", levels " .. (band == "max" and "60" or "1-59"))
 end
 
 local function apply(values)
@@ -53,7 +53,7 @@ local function save()
 end
 
 local function import()
-  local values, skipped = NS.ParsePawn(pawnBox:GetText(), role == "hunter")
+  local values, skipped = NS.ParsePawn(pawnBox:GetText(), select(2, UnitClass("player")) == "HUNTER")
   if not values then
     say("That is not a Pawn string BagTriage can use.")
     return
@@ -68,7 +68,7 @@ local function preview()
     local percent = up.percent and string.format("+%.1f%%", up.percent) or "better"
     lines[#lines + 1] = up.link .. "  " .. percent
   end
-  if #lines == 0 then lines[1] = "Nothing in your bags beats what you wear as " .. role .. "." end
+  if #lines == 0 then lines[1] = "Nothing in your bags beats what you wear as " .. NS.LABELS[role] .. "." end
   lines[#lines + 1] = "At your level. Looks at your bags, not your bank. Compares stats, not talents."
   previewText:SetText(table.concat(lines, "\n"))
   window:SetHeight(HEIGHT + 16 * (#lines + 1))
@@ -112,7 +112,7 @@ local function build()
   label("BagTriage weights", 12, -6)
   local _, class = UnitClass("player")
   for i, name in ipairs(NS.ROLES[class] or NS.ROLES.MAGE) do
-    roleButtons[name] = button(name, 100, 12 + (i - 1) * 106, -32, function()
+    roleButtons[name] = button(NS.LABELS[name], 100, 12 + (i - 1) * 106, -32, function()
       role = name
       load()
       say("")
@@ -140,7 +140,15 @@ local function build()
     say("Back to the defaults.")
   end)
 
-  button("Preview", 90, 254, -178, preview)
+  button("Preview", 80, 254, -178, preview)
+  button("Use this role", 110, 340, -178, function()
+    BagTriageCharDB = BagTriageCharDB or {}
+    BagTriageCharDB.role = role
+    NS.QueueAll()
+    NS.ClearDismissal()
+    NS.Refresh()
+    say("Your gear is now judged as " .. NS.LABELS[role] .. ".")
+  end)
 
   label("Pawn string:", 12, -214)
   pawnBox = edit("BagTriagePawnBox", 320, 16, -232)

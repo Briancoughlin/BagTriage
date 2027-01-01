@@ -46,7 +46,7 @@ def main():
         )
         for path in addon_files():
             # The window needs widget fakes, so only its own test loads it.
-            if path.endswith("UI.lua") and not test_file.endswith(("test_ui.lua", "test_settings.lua")):
+            if path.endswith("UI.lua") and not os.path.basename(test_file).startswith(("test_ui", "test_settings")):
                 continue
             if os.path.exists(path):
                 load(read(path), "@" + os.path.basename(path))

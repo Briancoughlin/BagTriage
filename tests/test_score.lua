@@ -40,14 +40,33 @@ test("uses the level 60 set at 60", function()
 end)
 
 test("uses saved weights until reset", function()
-  NS.SaveWeights("hunter", "leveling", { ITEM_MOD_AGILITY_SHORT = 2 })
+  NS.SaveWeights("beastmastery", "leveling", { ITEM_MOD_AGILITY_SHORT = 2 })
   near(score(cloak(), true), 6.00)
-  NS.ResetWeights("hunter", "leveling")
+  NS.ResetWeights("beastmastery", "leveling")
   near(score(cloak(), true), 3.18)
 end)
 
 test("keeps the two level bands apart", function()
-  NS.SaveWeights("hunter", "leveling", { ITEM_MOD_AGILITY_SHORT = 2 })
+  NS.SaveWeights("beastmastery", "leveling", { ITEM_MOD_AGILITY_SHORT = 2 })
   Game.level = 60
   near(score(cloak(), true), 3.18)
+end)
+
+test("has a role for every spec", function()
+  local count = { WARRIOR = 3, PALADIN = 3, SHAMAN = 3, DRUID = 4, HUNTER = 3,
+                  ROGUE = 3, PRIEST = 3, MAGE = 3, WARLOCK = 3 }
+  for class, n in pairs(count) do
+    eq(#NS.ROLES[class], n)
+    for _, role in ipairs(NS.ROLES[class]) do
+      eq(NS.LABELS[role] ~= nil, true)
+      eq(NS.DefaultWeights(role, "leveling") ~= nil, true)
+      eq(NS.DefaultWeights(role, "max") ~= nil, true)
+    end
+  end
+end)
+
+test("tells specs apart at 60", function()
+  local dps = "ITEM_MOD_DAMAGE_PER_SECOND_SHORT"
+  eq(NS.DefaultWeights("arms", "max")[dps], 7.57)
+  eq(NS.DefaultWeights("fury", "max")[dps], 4.84)
 end)

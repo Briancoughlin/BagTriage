@@ -11,7 +11,7 @@ local function said(part)
   return find(function(w) return w.kind == "FontString" and w.text and w.text:find(part, 1, true) end) ~= nil
 end
 local AGI = "ITEM_MOD_AGILITY_SHORT"
-local function saved() return BagTriageCharDB.weights.hunter.leveling end
+local function saved() return BagTriageCharDB.weights.beastmastery.leveling end
 
 local function open() NS.OpenWeights() end
 
@@ -19,7 +19,7 @@ local function open() NS.OpenWeights() end
 test("shows another role's values without changing the character's role", function()
   Game.class = "DRUID"
   open()
-  press("balance")
+  press("Balance")
   eq(box("SP"):GetText(), "1")
   eq(NS.Role(), "cat")
 end)
@@ -55,7 +55,7 @@ test("reset shows the defaults again", function()
   press("Save")
   press("Reset to default")
   eq(box("AGI"):GetText(), "1")
-  eq(BagTriageCharDB.weights.hunter.leveling, nil)
+  eq(BagTriageCharDB.weights.beastmastery.leveling, nil)
 end)
 
 test("imports a Pawn string and names what it left out", function()
@@ -101,3 +101,4 @@ test("the window grows to hold a preview and shrinks again", function()
   press("1-59")
   eq(window.height, 330)
 end)
+

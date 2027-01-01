@@ -133,7 +133,7 @@ test("stores a role only if the class allows it", function()
   eq(BagTriageCharDB.role, "bear")
   Game.class = "HUNTER"
   SlashCmdList.BAGTRIAGE("role bear")
-  eq(NS.Role(), "hunter")
+  eq(NS.Role(), "beastmastery")
 end)
 
 test("scan offers gear already in the bags", function()
