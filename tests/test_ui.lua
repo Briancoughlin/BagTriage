@@ -75,6 +75,7 @@ local function equipButton()
 end
 
 local function offerCloak(extra)
+  NS.HidePopup()
   bag(0, { size = 8, gear(1, "INVTYPE_CLOAK", { AGILITY = 3, armor = 18 }, extra) })
   Game.worn[15] = gear(2, "INVTYPE_CLOAK", { SPIRIT = 2, armor = 19 })
   NS.ForgetSnapshot()
@@ -141,4 +142,12 @@ test("scan offers gear already in the bags", function()
   SlashCmdList.BAGTRIAGE("scan")
   eq(popup():IsShown(), true)
   eq(equipButton():IsShown(), true)
+end)
+
+test("a popup that reappears starts the click pause again", function()
+  offerCloak()
+  Game.now = Game.now + 1
+  NS.HidePopup()
+  NS.Refresh()
+  eq(click(), "")
 end)
