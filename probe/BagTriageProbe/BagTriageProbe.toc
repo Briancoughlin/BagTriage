@@ -1,0 +1,5 @@
+## Interface: 16001
+## Title: BagTriage Check
+## Notes: Throwaway check of game functions. Type /btprobe.
+## SavedVariables: BagTriageProbeDB
+Probe.lua
