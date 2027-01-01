@@ -193,9 +193,9 @@ local function showTab(name)
   end
 end
 
-function NS.OnKeptChanged()
+table.insert(NS.keptListeners, function()
   if window and window:IsShown() and tab == "kept" then showKept() end
-end
+end)
 
 local function undoKept(row)
   if not row.link then return end

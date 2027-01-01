@@ -47,3 +47,10 @@ Use a cheap green you do not want. Disenchanting cannot be undone.
 - [ ] `/bagtriage weights` has Weights and Kept items tabs, laid out without overlap
 - [ ] Kept items lists what you pressed Keep on, with readable names
 - [ ] Undo on a row removes it and offers that item again
+
+## In game: Keep marks and sale warning (not yet run)
+Use a kept item you would not mind losing: buying back is the only way to undo a sale.
+- [ ] A lock shows on every copy of a kept item in the bags, and goes after Undo
+- [ ] Its tooltip says "BagTriage: Keep"
+- [ ] Selling it shows the warning; Buy back returns it with no "action blocked" message
+- [ ] Selling something else shows nothing

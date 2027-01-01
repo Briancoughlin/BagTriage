@@ -5,6 +5,16 @@ local LAST_WORN = 19
 local queue = {} -- item keys, oldest first
 local seen       -- how many of each key the character had at the last look
 local replaced = {} -- keys taken off by Equip that have not reached the bags yet
+NS.keptListeners = {} -- called when the Keep list changes
+
+local function keptChanged()
+  for _, listener in ipairs(NS.keptListeners) do listener() end
+end
+
+function NS.IsKept(link)
+  local keep = BagTriageCharDB and BagTriageCharDB.keep
+  return keep ~= nil and keep[NS.Key(link)] == true
+end
 
 -- A link also carries the character's level and spec, which change without the item changing.
 function NS.Key(link)
@@ -123,7 +133,7 @@ function NS.Keep(link)
   BagTriageCharDB.kept = BagTriageCharDB.kept or {} -- links in the order kept, for the list
   table.insert(BagTriageCharDB.kept, link)
   NS.Drop(link)
-  if NS.OnKeptChanged then NS.OnKeptChanged() end
+  keptChanged()
 end
 
 -- Links of everything kept, newest first.
@@ -156,4 +166,5 @@ function NS.Unkeep(link)
   for i = #kept, 1, -1 do
     if NS.Key(kept[i]) == key then table.remove(kept, i) end
   end
+  keptChanged()
 end
