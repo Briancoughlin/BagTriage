@@ -27,4 +27,5 @@ jobs:
       - name: Safety scan
         run: python tools/check_safety.py
       - run: python tests/test_safety.py
+      - run: python tests/test_probe.py
       - run: python tests/run.py
