@@ -98,6 +98,28 @@ class Probe(unittest.TestCase):
         self.assertEqual(self.lua.eval("BagTriageProbeDB.enchant.name"), "Disenchant")
         self.assertTrue(self.lua.eval("BagTriageProbeDB.enchant.canTargetItem"))
 
+    def test_records_how_bags_and_tooltips_are_built(self):
+        self.lua.execute("""
+            local function itemButton()
+              return { GetBagID = function() return 0 end, GetID = function() return 3 end }
+            end
+            ContainerFrameCombinedBags = {
+              IsShown = function() return true end,
+              EnumerateValidItems = function()
+                local done
+                return function() if not done then done = true; return 1, itemButton() end end
+              end,
+            }
+            ContainerFrameMixin = { UpdateItems = function() end }
+            TooltipDataProcessor = { AddTooltipPostCall = function() end }
+            hooksecurefunc = function() end
+            SlashCmdList.BAGTRIAGEPROBE('')
+        """)
+        self.assertTrue(self.lua.eval("BagTriageProbeDB.bags.has['ContainerFrameMixin.UpdateItems']"))
+        self.assertTrue(self.lua.eval("BagTriageProbeDB.bags.has['TooltipDataProcessor.AddTooltipPostCall']"))
+        self.assertFalse(self.lua.eval("BagTriageProbeDB.bags.has['ContainerFrame_Update']"))
+        self.assertEqual(self.lua.eval("BagTriageProbeDB.bags.frames.ContainerFrameCombinedBags"), "1 buttons, first 0:3")
+
     def test_touches_no_items(self):
         self.assertEqual(self.lua.eval("#TOUCHED"), 0)
 

@@ -1,4 +1,4 @@
--- Throwaway check: records how gear reports its stats. Deletes, moves and uses nothing.
+-- Throwaway check: records how gear, bags and tooltips are reported. Deletes, moves and uses nothing.
 local FUNCTIONS = {
   "C_Item.GetItemStats", "C_Item.GetItemInfo", "C_Item.EquipItemByName", "C_TooltipInfo.GetHyperlink",
   "GetInventoryItemLink", "UnitClass", "UnitLevel", "GetNumTalentTabs", "GetTalentTabInfo",
@@ -34,6 +34,49 @@ local function record(link, result)
     result.gear[#result.gear + 1] = item
   end)
   if not ok then result.errors[#result.errors + 1] = tostring(err) end
+end
+
+-- What a "Keep" mark would have to hook into. Open the bags before running, so their buttons exist.
+local BAG_PARTS = {
+  "ContainerFrame_Update", "ContainerFrameMixin.UpdateItems", "ContainerFrameCombinedBagsMixin.UpdateItems",
+  "ContainerFrameUtil_EnumerateContainerFrames", "TooltipDataProcessor.AddTooltipPostCall",
+  "GameTooltip.SetBagItem", "hooksecurefunc",
+}
+local BAG_FRAMES = {
+  "ContainerFrameCombinedBags", "ContainerFrame1", "ContainerFrame2", "ContainerFrame3", "ContainerFrame4",
+  "ContainerFrame5", "ContainerFrame6",
+}
+
+local function describe(frame)
+  if not (frame.IsShown and frame:IsShown()) then return "hidden" end
+  if not frame.EnumerateValidItems then return "shown, no EnumerateValidItems" end
+  local count, first = 0, ""
+  for _, itemButton in frame:EnumerateValidItems() do
+    count = count + 1
+    if count == 1 then
+      first = tostring(itemButton.GetBagID and itemButton:GetBagID()) .. ":" .. tostring(itemButton:GetID())
+    end
+  end
+  return count .. " buttons, first " .. first
+end
+
+local function bags()
+  local found = { has = {}, frames = {}, addons = {} }
+  for _, path in ipairs(BAG_PARTS) do found.has[path] = type(lookup(path)) == "function" end
+  for _, name in ipairs(BAG_FRAMES) do
+    local frame = _G[name]
+    if frame then
+      local ok, text = pcall(describe, frame)
+      found.frames[name] = tostring(text)
+    end
+  end
+  -- Another bag addon would draw its own buttons.
+  pcall(function()
+    for i = 1, C_AddOns.GetNumAddOns() do
+      if C_AddOns.IsAddOnLoaded(i) then found.addons[#found.addons + 1] = (C_AddOns.GetAddOnInfo(i)) end
+    end
+  end)
+  return found
 end
 
 local function run()
@@ -88,6 +131,8 @@ local function run()
       canTargetItem = type(SpellCanTargetItem) == "function",
     }
   end)
+
+  result.bags = bags()
 
   BagTriageProbeDB = result
   print("BagTriage check: " .. #result.gear .. " pieces of gear recorded, " .. #result.errors .. " errors.")
