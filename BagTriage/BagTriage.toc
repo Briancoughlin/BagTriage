@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: BagTriage
+## Notes: Offers to delete your cheapest grey item when your bags are nearly full.
+## Version: 0.1.0
+## SavedVariables: BagTriageDB
+Evaluator.lua
+Core.lua
+UI.lua
