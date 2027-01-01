@@ -111,20 +111,40 @@ function NS.Keep(link)
   BagTriageCharDB = BagTriageCharDB or {}
   BagTriageCharDB.keep = BagTriageCharDB.keep or {}
   BagTriageCharDB.keep[NS.Key(link)] = true
-  BagTriageCharDB.kept = BagTriageCharDB.kept or {} -- links in the order kept, for undo
+  BagTriageCharDB.kept = BagTriageCharDB.kept or {} -- links in the order kept, for the list
   table.insert(BagTriageCharDB.kept, link)
   NS.Drop(link)
+  if NS.OnKeptChanged then NS.OnKeptChanged() end
 end
 
-function NS.HasKept()
-  return BagTriageCharDB ~= nil and next(BagTriageCharDB.keep or {}) ~= nil
+-- Links of everything kept, newest first.
+function NS.KeptItems()
+  local items, listed = {}, {}
+  local keep = BagTriageCharDB and BagTriageCharDB.keep or {}
+  local kept = BagTriageCharDB and BagTriageCharDB.kept or {}
+  for i = #kept, 1, -1 do
+    local key = NS.Key(kept[i])
+    if keep[key] and not listed[key] then
+      listed[key] = true
+      items[#items + 1] = kept[i]
+    end
+  end
+  -- Items kept by an earlier version have no recorded link or order.
+  local rest = {}
+  for key in pairs(keep) do
+    if not listed[key] then rest[#rest + 1] = key end
+  end
+  table.sort(rest)
+  for _, key in ipairs(rest) do items[#items + 1] = key end
+  return items
 end
 
--- Takes back the most recent Keep and returns that item's link, or nil if there is none.
-function NS.Unkeep()
-  if not NS.HasKept() then return nil end
-  -- Items kept by an earlier version have no recorded order.
-  local link = table.remove(BagTriageCharDB.kept or {}) or next(BagTriageCharDB.keep)
-  BagTriageCharDB.keep[NS.Key(link)] = nil
-  return link
+function NS.Unkeep(link)
+  if not (BagTriageCharDB and BagTriageCharDB.keep) then return end
+  local key = NS.Key(link)
+  BagTriageCharDB.keep[key] = nil
+  local kept = BagTriageCharDB.kept or {}
+  for i = #kept, 1, -1 do
+    if NS.Key(kept[i]) == key then table.remove(kept, i) end
+  end
 end

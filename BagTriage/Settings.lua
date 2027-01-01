@@ -13,11 +13,15 @@ local BANDS = { { "leveling", "1-59" }, { "max", "60" } }
 local window, status, editing, pawnBox, previewText
 local boxes, roleButtons, bandButtons = {}, {}, {}
 local role, band
-local HEIGHT = 384
+local HEIGHT = 412
 local RARITIES = { { 2, "Green" }, { 3, "Blue" }, { 4, "Purple" } }
 local DANGER = { [3] = "rare items", [4] = "epic items" }
 local rarityButtons, rarityLabel, rarityWarning = {}, nil, nil
-local undoKeepButton
+local PER_PAGE, TABS_HEIGHT = 10, 28
+local tabButtons, keptRows = {}, {}
+local weightsPage, keptPage, keptNote, keptCount, previousButton, nextButton
+local tab, keptFrom = "weights", 1
+local host -- the frame that new buttons, labels and boxes go on
 
 local function say(text) status:SetText(text) end
 
@@ -103,21 +107,6 @@ local function toggleRarity(quality)
   NS.Refresh()
 end
 
-local function showUndoKeep()
-  if NS.HasKept() then undoKeepButton:Show() else undoKeepButton:Hide() end
-end
-
-local function undoKeep()
-  local link = NS.Unkeep()
-  if not link then return end
-  showUndoKeep()
-  NS.QueueAll()
-  NS.ClearDismissal()
-  NS.Refresh()
-  local _, shown = C_Item.GetItemInfo(link)
-  say((shown or "That item") .. " can be offered again.")
-end
-
 -- What would be worth wearing after a respec, without switching.
 local function preview()
   local _, class = UnitClass("player")
@@ -137,8 +126,8 @@ local function preview()
   window:SetHeight(HEIGHT + 16 * (#lines + 1))
 end
 
-local function button(text, width, x, y, onClick)
-  local b = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
+local function button(text, width, x, y, onClick, name)
+  local b = CreateFrame("Button", name, host, "UIPanelButtonTemplate")
   b:SetSize(width, 22)
   b:SetPoint("TOPLEFT", x, y)
   b:SetText(text)
@@ -147,18 +136,101 @@ local function button(text, width, x, y, onClick)
 end
 
 local function label(text, x, y)
-  local l = window:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  local l = host:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   l:SetPoint("TOPLEFT", x, y)
   l:SetText(text)
   return l
 end
 
 local function edit(name, width, x, y)
-  local box = CreateFrame("EditBox", name, window, "InputBoxTemplate")
+  local box = CreateFrame("EditBox", name, host, "InputBoxTemplate")
   box:SetSize(width, 20)
   box:SetPoint("TOPLEFT", x, y)
   box:SetAutoFocus(false)
   return box
+end
+
+-- The Kept items tab: one row per item, newest first.
+local function showKept()
+  local items = NS.KeptItems()
+  while keptFrom > 1 and keptFrom > #items do keptFrom = keptFrom - PER_PAGE end
+  for i, row in ipairs(keptRows) do
+    local link = items[keptFrom + i - 1]
+    row.link = link
+    if link then
+      local _, shown = C_Item.GetItemInfo(link)
+      row.text:SetText(shown or link)
+      row.text:Show()
+      row.undo:Show()
+    else
+      row.text:SetText("")
+      row.text:Hide()
+      row.undo:Hide()
+    end
+  end
+  keptNote:SetText(#items == 0 and "Nothing kept yet. Items you press Keep on are listed here."
+    or "These are never offered for disenchanting. Undo to be offered one again.")
+  local paged = #items > PER_PAGE
+  keptCount:SetText(paged and (keptFrom .. "-" .. math.min(keptFrom + PER_PAGE - 1, #items) .. " of " .. #items) or "")
+  if keptFrom > 1 then previousButton:Show() else previousButton:Hide() end
+  if keptFrom + PER_PAGE <= #items then nextButton:Show() else nextButton:Hide() end
+end
+
+local function showTab(name)
+  tab = name
+  highlight(tabButtons, tab)
+  if tab == "weights" then
+    keptPage:Hide()
+    weightsPage:Show()
+    load()
+    showRarities()
+  else
+    weightsPage:Hide()
+    window:SetHeight(HEIGHT)
+    keptFrom = 1
+    keptPage:Show()
+    showKept()
+  end
+end
+
+function NS.OnKeptChanged()
+  if window and window:IsShown() and tab == "kept" then showKept() end
+end
+
+local function undoKept(row)
+  if not row.link then return end
+  NS.Unkeep(row.link)
+  showKept()
+  NS.QueueAll()
+  NS.ClearDismissal()
+  NS.Refresh()
+end
+
+local function page(name)
+  local f = CreateFrame("Frame", name, window)
+  f:SetPoint("TOPLEFT", 0, -TABS_HEIGHT)
+  f:SetSize(460, HEIGHT - TABS_HEIGHT)
+  return f
+end
+
+local function buildKept()
+  host = keptPage
+  keptNote = label("", 12, -34)
+  for i = 1, PER_PAGE do
+    local y = -34 - i * 26
+    local row = { text = label("", 16, y - 5) }
+    row.undo = button("Undo", 70, 376, y, function() undoKept(row) end, "BagTriageKeptUndo" .. i)
+    keptRows[i] = row
+  end
+  previousButton = button("Previous", 90, 12, -326, function()
+    keptFrom = keptFrom - PER_PAGE
+    showKept()
+  end)
+  nextButton = button("Next", 90, 108, -326, function()
+    keptFrom = keptFrom + PER_PAGE
+    showKept()
+  end)
+  keptCount = label("", 210, -330)
 end
 
 local function build()
@@ -172,7 +244,12 @@ local function build()
   window:SetScript("OnDragStart", window.StartMoving)
   window:SetScript("OnDragStop", window.StopMovingOrSizing)
 
-  label("BagTriage weights", 12, -6)
+  host = window
+  label("BagTriage", 12, -6)
+  tabButtons.weights = button("Weights", 100, 12, -30, function() showTab("weights") end)
+  tabButtons.kept = button("Kept items", 100, 118, -30, function() showTab("kept") end)
+  weightsPage, keptPage = page("BagTriageWeightsPage"), page("BagTriageKeptPage")
+  host = weightsPage
   local _, class = UnitClass("player")
   for i, name in ipairs(NS.ROLES[class] or NS.ROLES.MAGE) do
     roleButtons[name] = button(NS.LABELS[name], 100, 12 + (i - 1) * 106, -32, function()
@@ -225,15 +302,13 @@ local function build()
   rarityWarning = label("", 12, -316)
 
   label("Healer weights: SixtySim (sixtysim.com)", 12, -344)
-  undoKeepButton = button("Undo last Keep", 130, 318, -339, undoKeep)
+  buildKept()
 end
 
 function NS.OpenWeights()
   if not window then build() end
   role, band = NS.Role(), NS.Band()
-  load()
-  showRarities()
-  showUndoKeep()
+  showTab("weights")
   say("")
   window:Show()
 end

@@ -43,6 +43,7 @@ Use a cheap green you do not want. Disenchanting cannot be undone.
 - [x] `/bagtriage weights` shows Green, Blue and Purple; Blue and Purple warn
 - [ ] Inconclusive: `CanUseItem` has still not been seen to return false (0 of 12 on the mage)
 
-## In game: Undo Keep (not yet run)
-- [ ] After pressing Keep, `/bagtriage weights` shows "Undo last Keep"
-- [ ] Pressing it offers that item again
+## In game: Kept items tab (not yet run)
+- [ ] `/bagtriage weights` has Weights and Kept items tabs, laid out without overlap
+- [ ] Kept items lists what you pressed Keep on, with readable names
+- [ ] Undo on a row removes it and offers that item again
