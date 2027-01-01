@@ -4,6 +4,7 @@ local _, NS = ...
 local LAST_WORN = 19
 local queue = {} -- item keys, oldest first
 local seen       -- how many of each key the character had at the last look
+local replaced = {} -- keys taken off by Equip that have not reached the bags yet
 
 -- A link also carries the character's level and spec, which change without the item changing.
 function NS.Key(link)
@@ -46,7 +47,7 @@ end
 function NS.HasSnapshot() return seen ~= nil end
 
 function NS.ForgetSnapshot()
-  queue, seen = {}, nil
+  queue, seen, replaced = {}, nil, {}
 end
 
 function NS.Snapshot()
@@ -57,7 +58,13 @@ function NS.Scan()
   if not seen then return end
   local now = count()
   eachBagItem(function(key)
-    if now[key] > (seen[key] or 0) then push(key) end
+    if replaced[key] then
+      replaced[key] = nil
+      NS.Drop(key)
+      table.insert(queue, 1, key)
+    elseif now[key] > (seen[key] or 0) then
+      push(key)
+    end
   end)
   seen = now
 end
@@ -73,17 +80,29 @@ function NS.Drop(link)
   end
 end
 
--- The oldest queued item that is an upgrade now. Items that never will be are dropped.
-function NS.NextUpgrade()
+function NS.Replaced(link)
+  replaced[NS.Key(link)] = true
+end
+
+-- The first queued item worth a card now: an upgrade, else one to disenchant.
+-- Items that never will be either are dropped.
+function NS.NextOffer()
   local where = {}
   eachBagItem(function(key, b, slot) where[key] = where[key] or { b, slot } end)
   local i = 1
   while i <= #queue do
     local at = where[queue[i]]
-    local upgrade, later
-    if at then upgrade, later = NS.GetUpgrade(at[1], at[2]) end
-    if upgrade then return upgrade end
-    if later then i = i + 1 else table.remove(queue, i) end
+    local offer, later, why
+    if at then
+      offer, later = NS.GetUpgrade(at[1], at[2])
+      if offer then
+        offer.kind = "upgrade"
+      else
+        offer, why = NS.GetDisenchantable(at[1], at[2])
+      end
+    end
+    if offer then return offer end
+    if later or why then i = i + 1 else table.remove(queue, i) end
   end
 end
 

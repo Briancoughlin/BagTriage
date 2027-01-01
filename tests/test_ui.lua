@@ -124,7 +124,7 @@ test("close drops the offered item", function()
   offerCloak()
   button("Close").scripts.OnClick()
   eq(popup():IsShown(), false)
-  eq(NS.NextUpgrade(), nil)
+  eq(NS.NextOffer(), nil)
 end)
 
 test("stores a role only if the class allows it", function()

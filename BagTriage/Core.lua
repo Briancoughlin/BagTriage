@@ -36,8 +36,14 @@ function NS.Refresh()
       return
     end
   end
-  local upgrade = NS.NextUpgrade()
-  if upgrade then NS.ShowUpgrade(upgrade) else NS.HidePopup() end
+  local offer = NS.NextOffer()
+  if not offer then
+    NS.HidePopup()
+  elseif offer.kind == "disenchant" then
+    NS.ShowDisenchant(offer)
+  else
+    NS.ShowUpgrade(offer)
+  end
 end
 
 function NS.Dismiss()

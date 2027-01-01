@@ -77,7 +77,7 @@ test("offers a newly better item after saving", function()
   open()
   box("STR"):SetText("3")
   press("Save")
-  eq(NS.NextUpgrade().itemID, 1)
+  eq(NS.NextOffer().itemID, 1)
 end)
 
 test("opens from the slash command", function()

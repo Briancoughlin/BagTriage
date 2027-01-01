@@ -1,5 +1,5 @@
 local function agi(id, n, extra) return gear(id, "INVTYPE_HEAD", { AGILITY = n }, extra) end
-local function offered() local up = NS.NextUpgrade(); return up and up.itemID end
+local function offered() local up = NS.NextOffer(); return up and up.itemID end
 
 local function start(...)
   bag(0, { size = 8, ... })
@@ -43,7 +43,7 @@ test("judges two random versions of one item separately", function()
   Game.bags[0][1] = agi(1, 9, { link = "item:1::::::5" })
   Game.worn[1] = agi(1, 5, { link = "item:1::::::6" })
   NS.Scan()
-  eq(NS.NextUpgrade().link, "item:1::::::5")
+  eq(NS.NextOffer().link, "item:1::::::5")
 end)
 
 test("does nothing before the first snapshot", function()
@@ -82,4 +82,45 @@ test("drops a dismissed item", function()
   NS.QueueAll()
   NS.Drop("item:1")
   eq(offered(), nil)
+end)
+
+local function enchanter()
+  Game.enchanter = true
+  Game.worn[1] = agi(99, 10)
+end
+
+test("queues a worse green for disenchanting", function()
+  enchanter()
+  start()
+  Game.bags[0][1] = agi(1, 2)
+  NS.Scan()
+  eq(NS.NextOffer().kind, "disenchant")
+end)
+
+test("offers an upgrade rather than disenchanting", function()
+  enchanter()
+  start()
+  Game.bags[0][1] = agi(1, 20)
+  NS.Scan()
+  eq(NS.NextOffer().kind, "upgrade")
+end)
+
+test("a kept item stays kept after a rescan", function()
+  enchanter()
+  start(agi(1, 2))
+  NS.Keep("item:1")
+  NS.QueueAll()
+  eq(NS.NextOffer(), nil)
+end)
+
+test("offers replaced gear first, even though it arrives later", function()
+  enchanter()
+  start()
+  Game.bags[0][2] = agi(3, 20)
+  NS.Scan()
+  NS.Replaced("item:99")
+  eq(NS.NextOffer().itemID, 3)
+  Game.bags[0][1], Game.worn[1], Game.bags[0][2] = Game.worn[1], Game.bags[0][2], nil
+  NS.Scan()
+  eq(NS.NextOffer().itemID, 99)
 end)
