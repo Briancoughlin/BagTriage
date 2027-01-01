@@ -10,7 +10,7 @@ local STATS = {
 }
 local BANDS = { { "leveling", "1-59" }, { "max", "60" } }
 
-local window, status, editing, pawnBox
+local window, status, editing, pawnBox, previewText
 local boxes, roleButtons, bandButtons = {}, {}, {}
 local role, band
 
@@ -22,6 +22,7 @@ local function load()
   for _, stat in ipairs(STATS) do
     boxes[stat[1]]:SetText(tostring(values[stat[3]] or 0))
   end
+  previewText:SetText("")
   editing:SetText("Editing " .. role .. ", levels " .. (band == "max" and "60" or "1-59"))
 end
 
@@ -57,6 +58,17 @@ local function import()
   end
   apply(values)
   say(#skipped == 0 and "Imported." or "Imported. Left out: " .. table.concat(skipped, ", "))
+end
+
+local function preview()
+  local lines = {}
+  for _, up in ipairs(NS.Preview(role)) do
+    local percent = up.percent and string.format("+%.1f%%", up.percent) or "better"
+    lines[#lines + 1] = up.link .. "  " .. percent
+  end
+  if #lines == 0 then lines[1] = "Nothing in your bags beats what you wear as " .. role .. "." end
+  lines[#lines + 1] = "Looks only at gear in your bags, not your bank. Compares stats, not talents."
+  previewText:SetText(table.concat(lines, "\n"))
 end
 
 local function button(text, width, x, y, onClick)
@@ -125,11 +137,15 @@ local function build()
     say("Back to the defaults.")
   end)
 
+  button("Preview", 90, 254, -178, preview)
+
   label("Pawn string:", 12, -214)
   pawnBox = edit("BagTriagePawnBox", 320, 16, -232)
   button("Import", 90, 350, -231, import)
 
   status = label("", 12, -264)
+  -- Hangs below the window, so a long list is not cut off.
+  previewText = label("", 12, -334)
   label("Healer weights: SixtySim (sixtysim.com)", 12, -304)
 end
 

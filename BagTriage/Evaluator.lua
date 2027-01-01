@@ -94,7 +94,7 @@ local function hasUnscoredEffect(link)
 end
 
 -- Returns the upgrade this bag item would be, else nil, plus "wait" or "level" if it may be one later.
-function NS.GetUpgrade(b, slot)
+function NS.GetUpgrade(b, slot, role)
   local info = C_Container.GetContainerItemInfo(b, slot)
   if not info then return nil end
   local link = info.hyperlink
@@ -124,7 +124,7 @@ function NS.GetUpgrade(b, slot)
   local unknown = false
   local function scoreOf(wornLink)
     if not wornLink then return 0 end
-    local score, strange = NS.Score(wornLink, ranged)
+    local score, strange = NS.Score(wornLink, ranged, role)
     unknown = unknown or strange
     return score
   end
@@ -158,6 +158,22 @@ function NS.GetUpgrade(b, slot)
   local percent
   if not unknown and wornScore > 0 then percent = (new - wornScore) / wornScore * 100 end
 
-  return { bag = b, slot = slot, itemID = info.itemID, link = link, invSlot = invSlot,
+  return { bag = b, slot = slot, itemID = info.itemID, link = link, invSlot = invSlot, gain = new - wornScore,
            percent = percent, boe = bind == BIND_ON_EQUIP and not info.isBound, note = note }
+end
+
+-- The best item in the bags for each slot if the character played this role. Changes nothing.
+function NS.Preview(role)
+  local best = {}
+  for b = 0, NS.LAST_BAG do
+    for slot = 1, C_Container.GetContainerNumSlots(b) do
+      local up = NS.GetUpgrade(b, slot, role)
+      if up and (not best[up.invSlot] or up.gain > best[up.invSlot].gain) then best[up.invSlot] = up end
+    end
+  end
+  local list = {}
+  for invSlot = 1, 19 do
+    list[#list + 1] = best[invSlot]
+  end
+  return list
 end

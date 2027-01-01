@@ -25,3 +25,11 @@ The game functions are faked, so these cannot show how the popup looks or how th
 - [x] A Bind on Equip offer has the yellow warning, and the game asks before binding
 - [x] A newly looted upgrade appears by itself
 - [x] Nothing shows in combat; no Lua errors
+
+## In game: weights (not yet run)
+- [ ] `/btprobe` on the hunter and the druid records the spec
+- [ ] `/bagtriage weights` opens the window, and so does Options > AddOns > BagTriage
+- [ ] A changed weight survives `/reload` and changes what is offered
+- [ ] Reset to default works
+- [ ] A real Pawn string imports, with sensible names left out
+- [ ] Preview for another druid role lists sensible items

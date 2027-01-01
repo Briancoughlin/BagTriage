@@ -99,3 +99,24 @@ test("notes an effect it does not score", function()
   Game.worn[1] = agi(1, "INVTYPE_HEAD", 1)
   eq(upgrade(agi(2, "INVTYPE_HEAD", 9)).note, "Has an effect that isn't scored")
 end)
+
+local function robe(id, sp) return gear(id, "INVTYPE_CHEST", { SPELL_POWER = sp }) end
+
+test("previews another role without changing anything", function()
+  Game.class = "DRUID"
+  bag(0, { robe(1, 5) })
+  local list = NS.Preview("balance")
+  eq(#list, 1)
+  eq(list[1].itemID, 1)
+  eq(#NS.Preview("cat"), 0)
+  eq(NS.Role(), "cat")
+  eq(BagTriageCharDB, nil)
+end)
+
+test("previews only the best item for a slot", function()
+  Game.class = "DRUID"
+  bag(0, { robe(1, 5), robe(2, 9) })
+  local list = NS.Preview("balance")
+  eq(#list, 1)
+  eq(list[1].itemID, 2)
+end)
