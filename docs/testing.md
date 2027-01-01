@@ -18,10 +18,10 @@ The game functions are faked, so these cannot show how the popup looks or how th
 - [x] The popup hides in combat and returns after
 - [x] It can be dragged, and stays put after `/reload`
 
-## In game: Equip (not yet run)
-- [ ] `/btprobe` on the hunter marks an unwearable piece `usable = false`
-- [ ] Wearing Lambent Scale Cloak, `/bagtriage scan` offers Dark Leather Cloak at about +302%
-- [ ] One click equips it, with no "action blocked" message
-- [ ] A Bind on Equip offer has the yellow warning, and the game asks before binding
-- [ ] A newly looted upgrade appears by itself
-- [ ] Nothing shows in combat; no Lua errors
+## In game: Equip (user reports all passed, 2027-01-01, level 30 hunter)
+- [ ] Inconclusive: no mail or plate was in the bags, so `CanUseItem` has not been seen to return false
+- [x] Wearing Lambent Scale Cloak, `/bagtriage scan` offers Dark Leather Cloak at about +302%
+- [x] One click equips it, with no "action blocked" message
+- [x] A Bind on Equip offer has the yellow warning, and the game asks before binding
+- [x] A newly looted upgrade appears by itself
+- [x] Nothing shows in combat; no Lua errors
