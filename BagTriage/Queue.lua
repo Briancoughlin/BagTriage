@@ -111,5 +111,20 @@ function NS.Keep(link)
   BagTriageCharDB = BagTriageCharDB or {}
   BagTriageCharDB.keep = BagTriageCharDB.keep or {}
   BagTriageCharDB.keep[NS.Key(link)] = true
+  BagTriageCharDB.kept = BagTriageCharDB.kept or {} -- links in the order kept, for undo
+  table.insert(BagTriageCharDB.kept, link)
   NS.Drop(link)
+end
+
+function NS.HasKept()
+  return BagTriageCharDB ~= nil and next(BagTriageCharDB.keep or {}) ~= nil
+end
+
+-- Takes back the most recent Keep and returns that item's link, or nil if there is none.
+function NS.Unkeep()
+  if not NS.HasKept() then return nil end
+  -- Items kept by an earlier version have no recorded order.
+  local link = table.remove(BagTriageCharDB.kept or {}) or next(BagTriageCharDB.keep)
+  BagTriageCharDB.keep[NS.Key(link)] = nil
+  return link
 end

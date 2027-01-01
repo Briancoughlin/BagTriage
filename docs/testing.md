@@ -42,3 +42,7 @@ Use a cheap green you do not want. Disenchanting cannot be undone.
 - [x] With full bags, the materials can still be looted
 - [x] `/bagtriage weights` shows Green, Blue and Purple; Blue and Purple warn
 - [ ] Inconclusive: `CanUseItem` has still not been seen to return false (0 of 12 on the mage)
+
+## In game: Undo Keep (not yet run)
+- [ ] After pressing Keep, `/bagtriage weights` shows "Undo last Keep"
+- [ ] Pressing it offers that item again

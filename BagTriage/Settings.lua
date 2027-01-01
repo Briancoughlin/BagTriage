@@ -17,6 +17,7 @@ local HEIGHT = 384
 local RARITIES = { { 2, "Green" }, { 3, "Blue" }, { 4, "Purple" } }
 local DANGER = { [3] = "rare items", [4] = "epic items" }
 local rarityButtons, rarityLabel, rarityWarning = {}, nil, nil
+local undoKeepButton
 
 local function say(text) status:SetText(text) end
 
@@ -100,6 +101,21 @@ local function toggleRarity(quality)
   NS.QueueAll()
   NS.ClearDismissal()
   NS.Refresh()
+end
+
+local function showUndoKeep()
+  if NS.HasKept() then undoKeepButton:Show() else undoKeepButton:Hide() end
+end
+
+local function undoKeep()
+  local link = NS.Unkeep()
+  if not link then return end
+  showUndoKeep()
+  NS.QueueAll()
+  NS.ClearDismissal()
+  NS.Refresh()
+  local _, shown = C_Item.GetItemInfo(link)
+  say((shown or "That item") .. " can be offered again.")
 end
 
 -- What would be worth wearing after a respec, without switching.
@@ -209,6 +225,7 @@ local function build()
   rarityWarning = label("", 12, -316)
 
   label("Healer weights: SixtySim (sixtysim.com)", 12, -344)
+  undoKeepButton = button("Undo last Keep", 130, 318, -339, undoKeep)
 end
 
 function NS.OpenWeights()
@@ -216,6 +233,7 @@ function NS.OpenWeights()
   role, band = NS.Role(), NS.Band()
   load()
   showRarities()
+  showUndoKeep()
   say("")
   window:Show()
 end
