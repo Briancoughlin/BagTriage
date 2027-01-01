@@ -72,6 +72,21 @@ class Probe(unittest.TestCase):
         self.assertTrue(self.lua.eval("BagTriageProbeDB.gear[1].usable"))
         self.assertIs(self.lua.eval("BagTriageProbeDB.gear[2].usable"), False)
 
+    def test_records_the_spec_and_keeps_other_classes(self):
+        self.lua.execute("""
+            C_SpecializationInfo = {
+              GetSpecialization = function() return 2 end,
+              GetSpecializationInfo = function(i) return 100 + i, "Feral" end,
+            }
+            SlashCmdList.BAGTRIAGEPROBE('')
+            UnitClass = function() return "Hunter", "HUNTER" end
+            C_SpecializationInfo.GetSpecialization = function() error("nope") end
+            SlashCmdList.BAGTRIAGEPROBE('')
+        """)
+        self.assertEqual(self.lua.eval("BagTriageProbeDB.specs.DRUID.index"), 2)
+        self.assertEqual(self.lua.eval("BagTriageProbeDB.specs.DRUID.info"), "102|Feral")
+        self.assertIn("nope", self.lua.eval("BagTriageProbeDB.specs.HUNTER.error"))
+
     def test_touches_no_items(self):
         self.assertEqual(self.lua.eval("#TOUCHED"), 0)
 

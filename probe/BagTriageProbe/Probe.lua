@@ -66,6 +66,22 @@ local function run()
     end
   end
 
+  -- One entry per class, kept across characters so both can be checked in one go.
+  result.specs = (BagTriageProbeDB and BagTriageProbeDB.specs) or {}
+  local spec = { level = result.level }
+  local specOk, specError = pcall(function()
+    local api = C_SpecializationInfo
+    if not (api and api.GetSpecialization) then return end
+    spec.index = api.GetSpecialization()
+    if spec.index and api.GetSpecializationInfo then
+      local parts = {}
+      for _, value in ipairs({ api.GetSpecializationInfo(spec.index) }) do parts[#parts + 1] = tostring(value) end
+      spec.info = table.concat(parts, "|")
+    end
+  end)
+  if not specOk then spec.error = tostring(specError) end
+  result.specs[result.class] = spec
+
   BagTriageProbeDB = result
   print("BagTriage check: " .. #result.gear .. " pieces of gear recorded, " .. #result.errors .. " errors.")
   print("Now type /reload to save the results.")
